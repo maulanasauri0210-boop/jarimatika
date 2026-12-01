@@ -1,50 +1,498 @@
-const levels = [
-  { name:'Level 1', label:'Perkalian 6', description:'6 × 6 sampai 6 × 9', factors:[6] },
-  { name:'Level 2', label:'Perkalian 7', description:'7 × 6 sampai 7 × 9', factors:[7] },
-  { name:'Level 3', label:'Perkalian 8–9', description:'8 × 6 sampai 9 × 9', factors:[8,9] },
-  { name:'Level 4', label:'Perkalian 10 + campuran', description:'10 dan campuran 6–10', factors:[10,6,7,8,9] }
-];
-const state = { level: Math.min(3, Math.max(0, Number(localStorage.getItem('jarimatika-level') || 0))), tutorialIndex: 0, tutorialRaised: 1, practice: null, practiceRaised: 1, game: null, gameRaised: 1 };
 const $ = selector => document.querySelector(selector);
-const qs = (selector, root=document) => [...root.querySelectorAll(selector)];
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-function save(){ localStorage.setItem('jarimatika-level', String(state.level)); }
-function go(screen){ qs('.screen').forEach(item => item.classList.toggle('active', item.id === screen)); window.scrollTo({top:0, behavior: reducedMotion ? 'auto' : 'smooth'}); if(screen==='levels') renderLevels(); if(screen==='tutorial') renderTutorial(); if(screen==='practice') startPractice(); if(screen==='game') startGame(); if(screen==='parent') renderParent(); }
-qs('[data-screen]').forEach(button => button.addEventListener('click', () => go(button.dataset.screen)));
-function renderLevels(){ $('#level-list').innerHTML = levels.map((level,index) => { const unlocked = index <= state.level; return `<button class="level-card ${unlocked?'unlocked':'locked'}" ${unlocked?'':'disabled'} data-level="${index}"><span class="level-number">${index+1}</span><span><strong>${level.name} · ${level.label}</strong><small>${level.description}${unlocked?'':' · Kunci dulu ya'}</small></span><span class="level-arrow">${unlocked?'›':'🔒'}</span></button>`; }).join(''); qs('[data-level]').forEach(button => button.addEventListener('click', () => { state.level = Number(button.dataset.level); save(); go('tutorial'); })); }
-function handSvg(raised, label){
-  const safeRaised = Math.max(0, Math.min(5, raised));
-  const fingers = [
-    {name:'kelingking', x:205, y:66, w:34, h:112, downX:204, downY:130, rotate:3},
-    {name:'manis', x:162, y:28, w:36, h:150, downX:165, downY:130, rotate:2},
-    {name:'tengah', x:118, y:12, w:38, h:166, downX:124, downY:130, rotate:0},
-    {name:'telunjuk', x:74, y:32, w:37, h:146, downX:82, downY:130, rotate:-2},
-    {name:'ibu jari', x:32, y:108, w:42, h:91, downX:45, downY:142, rotate:-20}
-  ];
-  const fingerMarkup = fingers.map((finger, index) => {
-    const isRaised = index < safeRaised;
-    const transform = isRaised ? `translate(${finger.x} ${finger.y})` : `translate(${finger.downX} ${finger.downY}) rotate(${finger.rotate})`;
-    return `<g class="finger-hit ${isRaised?'is-raised':''}" data-finger="${index}" role="button" tabindex="0" aria-label="${finger.name}, ${isRaised?'terangkat':'tertekuk'}" transform="${transform}"><rect x="0" y="0" width="${finger.w}" height="${finger.h}" rx="18"/><circle cx="${finger.w/2}" cy="12" r="9" class="nail"/></g>`;
-  }).join('');
-  return `<svg class="hand-svg" viewBox="0 0 270 230" role="group" aria-label="${label}"><path class="palm" d="M45 178c-6-24 5-53 28-66l36-21c8-5 17 1 16 10l-5 29 13-11 56 12c24 5 39 28 34 52l-3 17H55z"/>${fingerMarkup}<path class="palm-shine" d="M72 169c10-20 27-29 48-30"/></svg>`;
+const all = (selector, root = document) => [...root.querySelectorAll(selector)];
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+const levels = [
+  { label: 'Perkalian 6', description: '6 × 6 sampai 6 × 9', factors: [6] },
+  { label: 'Perkalian 7', description: '7 × 6 sampai 7 × 9', factors: [7] },
+  { label: 'Perkalian 8–9', description: '8 × 6 sampai 9 × 9', factors: [8, 9] },
+  { label: 'Perkalian 10 + campuran', description: '10 dan campuran 6–10', factors: [10, 6, 7, 8, 9] }
+];
+
+const storedLevel = key => Math.min(3, Math.max(0, parseInt(localStorage.getItem(key), 10) || 0));
+const state = {
+  unlocked: Math.max(storedLevel('jarimatika-unlocked'), storedLevel('jarimatika-level')),
+  level: storedLevel('jarimatika-level'),
+  screen: 'home',
+  returnFromLevels: 'home',
+  tutorial: 0,
+  game: null,
+  timer: 0
+};
+
+const instructions = [
+  'Kepalkan tangan kanan.',
+  'Buka telunjuk kanan.',
+  'Tambah jari tengah.',
+  'Tambah jari manis.',
+  'Buka empat jari kanan tanpa ibu jari.',
+  'Hanya ibu jari kanan terbuka.',
+  'Buka ibu jari dan telunjuk kanan.',
+  'Buka ibu jari, telunjuk, dan tengah kanan.',
+  'Buka ibu jari, telunjuk, tengah, dan manis kanan.',
+  'Buka semua jari kanan.'
+];
+
+const steps = [
+  { title: 'Kenalan dengan tanganmu', dot: 0, kind: 'intro' },
+  ...instructions.map((instruction, number) => ({
+    title: `Angka ${number}`,
+    header: number >= 4 ? 'Kenalan dengan Jarimatika' : undefined,
+    dot: number === 0 ? 1 : number < 4 ? 2 : (number - 4) % 3,
+    kind: 'digit',
+    number,
+    instruction
+  })),
+  {
+    title: 'Puluhan', kind: 'tens',
+    instruction: 'Di tangan kiri, telunjuk, jari tengah, jari manis, dan kelingking masing-masing bernilai 10.'
+  },
+  { title: 'Angka 10', kind: 'left', number: 10, instruction: 'Buka telunjuk kiri.' },
+  { title: 'Angka 50', kind: 'left', number: 50, instruction: 'Buka ibu jari kiri saja.' },
+  { title: 'Angka 12', kind: 'pair', instruction: 'Tangan kiri menunjukkan 10. Tangan kanan menunjukkan 2.' },
+  { title: 'Coba jumlahkan', kind: 'quiz' },
+  {
+    title: 'Latihan selesai!', kind: 'finish',
+    instruction: 'Buka ibu jari kanan untuk 5. Tambahkan telunjuk dan jari tengah untuk menjadi 7.'
+  }
+];
+
+const use = (id, className = '') => `<svg class="${className}" aria-hidden="true"><use href="#${id}"/></svg>`;
+const rays = () => use('rays', 'rays') + use('rays', 'rays right');
+const badge = title => `<div class="cloud-badge ${title.length > 12 ? 'long' : ''}">${use('cloud')}${rays()}<h1 id="tutorial-title" tabindex="-1">${title}</h1></div>`;
+const art = (content, classes = '') => `<div class="art ${classes}">${use('puff', 'puff')}${rays()}${content}</div>`;
+const card = (content, detail = false) => `<p class="instruction ${detail ? 'detail' : ''}">${content}</p>`;
+const tile = (value, big = false) => `<span class="tile ${big ? 'big' : ''}">${value}</span>`;
+const formula = (...values) => `<div class="formula">${values.map(value => typeof value === 'number' || value === '?' ? tile(value) : `<span>${value}</span>`).join(' ')}</div>`;
+const nextButton = () => `<button class="primary" data-next>Lanjut ${use('play')}</button>`;
+
+const digits = [
+  {
+    name: 'ibu jari',
+    upHit: 'M103 126C83 109 50 88 37 109C31 123 63 141 80 153L99 170Z',
+    down: 'M109 155C119 141 138 138 158 144C177 149 184 160 173 172C165 182 150 174 138 182C131 188 118 184 109 177',
+    downHit: 'M109 151C120 139 154 136 173 147C188 160 175 176 164 175L140 177L119 184L106 177Z'
+  },
+  {
+    name: 'telunjuk',
+    up: 'C115 106 105 67 105 34C105 12 130 9 135 30L144 125',
+    upHit: 'M112 131C117 101 95 34 106 21C115 8 133 13 136 29L146 127Z',
+    down: 'C108 107 119 82 135 91C152 99 150 124 147 139C143 161 121 158 116 144C112 134 113 122 111 115',
+    downHit: 'M115 96Q130 81 144 100Q156 119 144 146Q134 164 120 149Q111 137 115 96Z'
+  },
+  {
+    name: 'jari tengah',
+    up: 'L151 27C153 2 180 4 181 26L177 129',
+    upHit: 'M144 128L149 24C151 4 180 1 183 25L178 129Z',
+    down: 'C143 102 152 77 170 86C187 94 180 128 177 140C172 160 152 159 146 145C143 135 146 121 146 111',
+    downHit: 'M148 91Q163 78 177 88Q190 102 177 143Q170 164 150 151Q140 147 148 91Z'
+  },
+  {
+    name: 'jari manis',
+    up: 'L192 36C200 14 223 22 221 43L210 141',
+    upHit: 'M176 130L190 34C199 11 224 20 223 42L210 144Z',
+    down: 'C179 110 181 82 200 93C217 103 211 133 205 147C198 164 180 160 176 148C173 137 179 123 179 114',
+    downHit: 'M182 100Q196 84 208 97Q220 109 205 149Q197 166 180 156Q171 149 182 100Z'
+  },
+  {
+    name: 'kelingking',
+    up: 'L229 68C240 49 262 58 257 77L239 148',
+    upHit: 'M208 141L228 66C243 45 263 57 260 75L239 149Z',
+    down: 'C209 117 215 95 229 105C246 116 239 143 231 154C221 169 204 163 201 151C198 141 207 131 209 120',
+    downHit: 'M210 113Q222 96 235 108Q247 124 232 153Q222 171 205 162Q194 151 210 113Z'
+  }
+];
+
+function digitMask(value) {
+  const ones = value % 5;
+  return (((1 << ones) - 1) << 1) | Number(value >= 5);
 }
-function bindHand(container, raised, onChange){ container.innerHTML = handSvg(raised, container.getAttribute('aria-label') || 'Tangan interaktif'); qs('.finger-hit', container).forEach(hit => { const toggle = () => { const index = Number(hit.dataset.finger); onChange(index < raised ? Math.max(0, raised - 1) : Math.min(5, raised + 1)); }; hit.addEventListener('click', toggle); hit.addEventListener('keydown', event => { if(event.key==='Enter' || event.key===' '){ event.preventDefault(); toggle(); } }); }); }
-function updateEquation(factor, multiplier, raised, equationId, countId){ const product = (raised + 5) * multiplier; $(equationId).textContent = `${factor} × ${multiplier} = ${factor === raised + 5 ? product : '?'}`; $(countId).textContent = `${raised} jari terangkat · ${raised + 5} × ${multiplier} = ${product}`; }
-function renderTutorialHand(factor, multiplier){ updateEquation(factor, multiplier, state.tutorialRaised, '#tutorial-equation', '#tutorial-finger-count'); bindHand($('#finger-visual'), state.tutorialRaised, raised => { state.tutorialRaised = raised; renderTutorialHand(factor, multiplier); }); }
-function renderTutorial(){ const factor = [6,7,8,9,10][state.tutorialIndex]; const multiplier = factor === 10 ? 6 : 6 + (state.tutorialIndex % 4); state.tutorialRaised = factor - 5; renderTutorialHand(factor, multiplier); $('#tutorial-explain').textContent = `Pola contoh untuk angka ${factor}. Tekan jari untuk melipat atau mengangkatnya dan lihat hitungan berubah.`; $('#tutorial-progress').innerHTML = [6,7,8,9,10].map((_,i) => `<span class="progress-dot ${i===state.tutorialIndex?'active':''}></span>`).join(''); }
-$('#tutorial-prev').addEventListener('click', () => { state.tutorialIndex = (state.tutorialIndex + 4) % 5; renderTutorial(); });
-$('#tutorial-next').addEventListener('click', () => { state.tutorialIndex = (state.tutorialIndex + 1) % 5; renderTutorial(); });
-function questionFor(factors){ const factor = factors[Math.floor(Math.random()*factors.length)]; const multiplier = 6 + Math.floor(Math.random()*4); return {factor,multiplier,answer:factor*multiplier}; }
-function answersFor(answer){ const values = new Set([answer]); while(values.size<4) values.add(Math.max(36, answer + (Math.floor(Math.random()*9)-4))); return [...values].sort(()=>Math.random()-.5); }
-function renderPracticeHand(){ const p=state.practice; bindHand($('#practice-fingers'), state.practiceRaised, raised => { state.practiceRaised=raised; updateEquation(p.factor,p.multiplier,raised,'#practice-equation','#practice-finger-count'); renderPracticeHand(); }); updateEquation(p.factor,p.multiplier,state.practiceRaised,'#practice-equation','#practice-finger-count'); }
-function startPractice(){ state.practice = questionFor(levels[state.level].factors); state.practiceRaised = state.practice.factor - 5; $('#practice-level').textContent = levels[state.level].name; $('#practice-count').textContent = 'Soal latihan'; renderPracticeHand(); $('#practice-feedback').textContent = ''; $('#practice-feedback').className = 'feedback'; $('#answers').innerHTML = answersFor(state.practice.answer).map(value => `<button class="answer-button" data-answer="${value}">${value}</button>`).join(''); qs('#answers .answer-button').forEach(button => button.addEventListener('click', () => answerPractice(Number(button.dataset.answer)))); }
-function feedbackMotion(element, kind){ element.className = `feedback ${kind}`; if(!reducedMotion){ element.animate([{transform:'scale(.92)',opacity:.4},{transform:'scale(1)',opacity:1}],{duration:280,easing:'cubic-bezier(.2,1.4,.4,1)'}); } }
-function answerPractice(value){ const feedback=$('#practice-feedback'); if(value === state.practice.answer){ feedback.textContent='Benar! Hebat, jarimu sudah menemukan polanya ⭐'; feedbackMotion(feedback,'good'); if(state.level < 3){ state.level += 1; save(); } setTimeout(startPractice, reducedMotion ? 300 : 850); } else { feedback.textContent='Belum tepat. Tekuk atau angkat jari, lalu coba lagi 😊'; feedbackMotion(feedback,'try'); feedback.animate?.([{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}],{duration:280}); } }
-function renderGameHand(){ const g=state.game; bindHand($('#game-fingers'),state.gameRaised,raised=>{state.gameRaised=raised;updateEquation(g.current.factor,g.current.multiplier,raised,'#game-equation','#game-finger-count');renderGameHand();}); updateEquation(g.current.factor,g.current.multiplier,state.gameRaised,'#game-equation','#game-finger-count'); }
-function startGame(){ state.game = { question:1, stars:0, current:questionFor(levels[state.level].factors) }; state.gameRaised=state.game.current.factor-5; renderGame(); }
-function renderGame(){ const g=state.game; $('#game-question').textContent=g.question; $('#game-stars').textContent=g.stars; renderGameHand(); $('#game-feedback').textContent=''; $('#game-feedback').className='feedback'; $('#game-answers').innerHTML=answersFor(g.current.answer).map(value=>`<button class="answer-button" data-answer="${value}">${value}</button>`).join(''); qs('#game-answers .answer-button').forEach(button=>button.addEventListener('click',()=>answerGame(Number(button.dataset.answer)))); }
-function answerGame(value){ const g=state.game; const feedback=$('#game-feedback'); if(value!==g.current.answer){ feedback.textContent='Coba lagi sambil lihat jarimu 😊'; feedbackMotion(feedback,'try'); feedback.animate?.([{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}],{duration:280}); return; } g.stars += $('#quiet-mode').checked ? 0 : 1; feedback.textContent='Benar! ⭐'; feedbackMotion(feedback,'good'); if(g.question===10){ localStorage.setItem('jarimatika-stars',String(Math.max(Number(localStorage.getItem('jarimatika-stars')||0),g.stars))); feedback.textContent=`Selesai! Kamu dapat ${g.stars} bintang ⭐`; setTimeout(()=>go('parent'),reducedMotion?300:900); return; } g.question += 1; g.current=questionFor(levels[state.level].factors); state.gameRaised=g.current.factor-5; setTimeout(renderGame,reducedMotion?200:500); }
-$('#reset-game').addEventListener('click', startGame); $('#quiet-mode').checked=localStorage.getItem('jarimatika-quiet')==='true'; $('#quiet-mode').addEventListener('change', e=>localStorage.setItem('jarimatika-quiet',String(e.target.checked)));
-function renderParent(){ const stars=Number(localStorage.getItem('jarimatika-stars')||0); $('#parent-summary').innerHTML=`<strong>${stars} ⭐</strong><p>Rekor bintang di perangkat ini</p><p>Level terbuka: ${state.level+1} dari 4</p>`; }
-if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-renderLevels();
+
+function handSvg(mask, side, { interactive = true, mirror = side === 'kiri' } = {}) {
+  const up = index => Boolean(mask & (1 << index));
+  const fingerJoins = ['Q124 109 144 125', 'Q160 108 177 129', 'Q196 114 210 141', 'Q225 123 239 148'];
+  const openThumb = 'C92 208 90 177 67 157C48 140 24 124 35 109C51 86 86 108 111 133';
+  const closedThumb = 'C94 206 83 190 84 171C84 155 93 143 111 133';
+  const outline = `M112 246L110 221${up(0) ? openThumb : closedThumb}${digits.slice(1).map((digit, index) => up(index + 1) ? digit.up : fingerJoins[index]).join('')}C235 186 222 210 207 220L210 247Q158 267 112 246Z`;
+
+  const folded = digits.slice(1).map((digit, index) => {
+    const start = ['M111 115', 'M146 111', 'M179 114', 'M209 120'][index];
+    return up(index + 1) ? '' : `<path d="${start}${digit.down}Z"/>`;
+  }).join('');
+
+  // Put the folded thumb on top of the other folded fingers.
+  const hitOrder = [1, 2, 3, 4, 0];
+  const targets = interactive ? hitOrder.map(index => {
+    const digit = digits[index];
+    return `<path class="finger-hit" data-finger="${index}" role="button" tabindex="0" aria-pressed="${up(index)}"
+      aria-label="${digit.name} ${side}" d="${up(index) ? digit.upHit : digit.downHit}"/>`;
+  }).join('') : '';
+
+  return `<svg class="hand-svg" viewBox="15 0 260 270" ${interactive ? `role="group" aria-label="Tangan ${side}"` : 'aria-hidden="true"'}>
+    <g transform="${mirror ? 'translate(290 0) scale(-1 1)' : ''}">
+      <g fill="url(#skin)" stroke="#3b1b0c" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="${outline}"/>
+        ${folded}
+        ${up(0) ? '' : `<path d="${digits[0].down}"/>`}
+      </g>
+      <path d="M${up(0) ? '124 147' : '145 177'}q31 8 34 38m-63 3 16 5m75-4-14 5" fill="none" stroke="#df7d43" stroke-width="3.6" stroke-linecap="round"/>
+      <path d="M108 235Q157 255 213 235Q218 237 220 245L224 262Q158 281 101 262L105 243Q105 238 108 235Z"
+        fill="url(#cuff)" stroke="#07522e" stroke-width="5" stroke-linejoin="round"/>
+      ${targets}
+    </g>
+  </svg>`;
+}
+
+function heroArt() {
+  return `<svg viewBox="0 0 365 322" xmlns="http://www.w3.org/2000/svg">
+    <path fill="#2e9f4b" d="M0 313v-35c8-9 19-6 24 4 11-12 27-4 30 8 13-2 21 3 23 14Zm365 0v-37c-9-9-21-7-27 4-11-13-29-7-35 8-9-3-19 5-20 16Z"/>
+    <g color="#ffb300"><use href="#rays" x="4" y="33" width="64" height="81"/><use href="#rays" x="-360" y="30" width="64" height="81" transform="scale(-1 1)"/></g>
+    <g stroke="#361c0d" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M85 261c23-26 52-43 81-48h34c34 6 65 22 91 48l-28 27-23-18 7 45H118l8-45-24 16Z" fill="url(#cuff)"/>
+      <path d="M119 310l14-62c3-11 10-19 22-24 11 23 41 25 57 0 12 6 18 13 21 24l14 62" fill="#fff8e6"/>
+      <path d="M165 198h34l7 22c-12 22-40 21-49 0Z" fill="url(#skin)"/>
+      <path d="M110 155C77 131 80 85 105 65 94 55 101 38 114 56c27-32 80-43 116-25 1-14 17-15 17-3l-2 9c23 9 35 28 30 49 11 9 11 24 3 26 9 21 0 39-19 46Z" fill="#5a341c"/>
+      <path d="M109 132c-11-9-26-2-26 16s16 27 28 26c12 29 41 50 73 50 38 0 66-23 76-52 16 0 26-11 25-26-1-12-14-20-23-13-2-25-10-42-29-55-13 17-34 23-59 24 7-6 10-11 12-16-19 16-41 19-65 23l-12 23Z" fill="url(#skin)"/>
+      <path d="M100 143q-7 3 1 13m168-10q7-7 9 0" fill="none" stroke="#dc7a48" stroke-width="3"/>
+      <path d="M119 64c25-25 69-42 108-27M106 106q7-22 17-29" fill="none" stroke="#8f5b35" stroke-width="4"/>
+      <path d="M124 122q11-12 24-4m66-3q13-8 24 5" fill="none"/>
+      <ellipse cx="138" cy="142" rx="13" ry="16" fill="#fffdf1" stroke="none"/>
+      <ellipse cx="226" cy="140" rx="13" ry="16" fill="#fffdf1" stroke="none"/>
+      <ellipse cx="140" cy="144" rx="8.5" ry="12" fill="#321d0c" stroke="none"/>
+      <ellipse cx="226" cy="142" rx="8.5" ry="12" fill="#321d0c" stroke="none"/>
+      <circle cx="143" cy="139" r="3" fill="white" stroke="none"/><circle cx="229" cy="137" r="3" fill="white" stroke="none"/>
+      <ellipse cx="122" cy="168" rx="13" ry="9" fill="#ee9a74" stroke="none"/>
+      <ellipse cx="244" cy="166" rx="13" ry="9" fill="#ee9a74" stroke="none"/>
+      <path d="M176 152q6-10 13 0" fill="none" stroke="#d37842" stroke-width="3"/>
+      <path d="M162 169q22 6 42-1c-2 32-36 34-42 1Z" fill="#842b15" stroke-width="3.5"/>
+      <path d="M168 181q15-9 29 0c-5 13-22 14-29 0Z" fill="#f57642" stroke="none"/>
+    </g>
+    <g transform="translate(-4 149) rotate(-23 74 83) scale(.47)">${handSvg(31, 'kanan', { interactive: false, mirror: true })}</g>
+    <g transform="translate(225 153) rotate(23 60 80) scale(.47)">${handSvg(31, 'kiri', { interactive: false, mirror: false })}</g>
+  </svg>`;
+}
+
+function countText(mask, side) {
+  const value = (mask & 1 ? 5 : 0) + [1, 2, 3, 4].filter(index => mask & (1 << index)).length;
+  return `Hitungan ${side}: ${side === 'kiri' ? value * 10 : value}`;
+}
+
+function mountHand(container, { mask, side, mirror, onChange }) {
+  let current = mask;
+  const draw = () => { container.innerHTML = handSvg(current, side, { mirror }); };
+  const toggle = target => {
+    const index = Number(target.dataset.finger);
+    const wasFocused = target === document.activeElement;
+    current ^= 1 << index;
+    draw();
+    if (wasFocused) {
+      container.querySelector(`[data-finger="${index}"]`).focus({ preventScroll: true });
+    }
+    onChange(current);
+  };
+  container.onclick = event => {
+    const finger = event.target.closest('.finger-hit');
+    if (finger) toggle(finger);
+  };
+  container.onkeydown = event => {
+    const finger = event.target.closest('.finger-hit');
+    if (finger && ['Enter', ' '].includes(event.key)) {
+      event.preventDefault();
+      toggle(finger);
+    }
+  };
+  draw();
+  onChange(current);
+}
+
+function handSlot(key, intro = false) {
+  const slot = `<div id="${key}-hand"></div>`;
+  return `${intro ? `<div class="intro-hand">${use('rays', 'rays')}${slot}</div>` : slot}
+    <p class="hand-count" id="${key}-count" aria-live="polite"></p>`;
+}
+
+function tutorialHand(key, mask, side, mirror) {
+  mountHand($(`#${key}-hand`), {
+    mask, side, mirror,
+    onChange: value => { $(`#${key}-count`).textContent = countText(value, side); }
+  });
+}
+
+function renderHeader(title, dot, compact = false) {
+  const text = $('#header-title');
+  text.textContent = title;
+  text.classList.toggle('compact', compact);
+  $('#back').hidden = state.screen === 'home';
+  const dots = $('#progress-dots');
+  dots.hidden = dot === undefined;
+  if (!dots.hidden) {
+    dots.innerHTML = [0, 1, 2].map(index => `<span class="${dot === index ? 'current' : ''}" aria-hidden="true"></span>`).join('');
+    dots.setAttribute('aria-label', `Penanda progres ${dot + 1} dari 3`);
+  }
+}
+
+function poseTools(content) {
+  return `<details class="pose-tools"><summary>Coba dengan jari</summary>${content}</details>`;
+}
+
+function renderTutorial(moveFocus) {
+  const screen = $('#tutorial');
+  const step = steps[state.tutorial];
+  const { kind, title, instruction, number } = step;
+  renderHeader(step.header || (state.tutorial <= 4 ? title : 'Belajar Jarimatika'), step.dot ?? 1,
+    Boolean(step.header) || state.tutorial > 10);
+  screen.classList.toggle('finish', kind === 'finish');
+  const instructionCard = instruction ? card(instruction, ['tens', 'pair', 'finish'].includes(kind)) : '';
+  let content;
+
+  switch (kind) {
+    case 'intro':
+      content = `<div class="intro-hands">
+        <div class="intro-column">${handSlot('right', true)}${card('Tangan kanan untuk <strong>satuan.</strong>')}</div>
+        <div class="intro-column">${handSlot('left', true)}${card('Tangan kiri untuk <strong>puluhan.</strong>')}</div>
+      </div>`;
+      break;
+    case 'digit':
+      content = art('<div id="digit-hand"></div>', 'digit-art') +
+        '<p id="digit-count" class="hand-count" aria-live="polite"></p>' + instructionCard;
+      break;
+    case 'tens':
+      content = art(`<div class="tiles">${Array(4).fill(tile(10)).join('')}</div>`) +
+        instructionCard + poseTools(handSlot('tens'));
+      break;
+    case 'left':
+      content = art(tile(number, true)) + instructionCard + poseTools(handSlot('tens'));
+      break;
+    case 'pair':
+      content = art(`<div class="formula-stack">${formula(10, '+', 2)}${formula('=', 12)}</div>`) +
+        instructionCard + poseTools(`<div class="intro-hands">
+          <div>${handSlot('left')}</div><div>${handSlot('right')}</div>
+        </div>`);
+      break;
+    case 'quiz':
+      content = art(formula(5, '+', 2, '=', '?'), 'quiz-art') +
+        `<div class="answer-grid quiz-options" role="group" aria-label="Pilihan jawaban">
+          ${[6, 7, 8].map(value => `<button class="answer-button" aria-pressed="false" data-quiz="${value}">${value}</button>`).join('')}
+        </div><p class="feedback try" id="quiz-feedback" role="status"></p>`;
+      break;
+    case 'finish':
+      content = art(use('trophy', 'trophy'), 'trophy-art') + formula(5, '+', 2, '=', 7) + instructionCard;
+      break;
+  }
+
+  const actions = kind === 'finish'
+    ? '<div class="tutorial-actions"><button class="primary" data-screen="tutorial">Ulangi tutorial</button><button class="primary" data-screen="home">Ke beranda</button></div>'
+    : kind === 'quiz' ? '<button class="primary" id="check-quiz">Periksa</button>' : nextButton();
+  screen.innerHTML = (kind === 'intro' ? '' : badge(title)) + content + actions;
+
+  if (kind === 'intro' || kind === 'pair') {
+    tutorialHand('right', digitMask(kind === 'intro' ? 9 : 2), 'kanan', true);
+    tutorialHand('left', digitMask(kind === 'intro' ? 9 : 1), 'kiri', false);
+  }
+  if (kind === 'digit') tutorialHand('digit', digitMask(number), 'kanan', number < 4);
+  if (kind === 'tens' || kind === 'left') {
+    tutorialHand('tens', digitMask(kind === 'tens' ? 4 : number / 10), 'kiri', true);
+  }
+  if (moveFocus) ($('#tutorial-title') || $('#header-title')).focus({ preventScroll: true });
+}
+
+function stepBy(amount) {
+  state.tutorial += amount;
+  renderTutorial(true);
+  window.scrollTo(0, 0);
+}
+
+function checkQuiz() {
+  const choice = $('[data-quiz][aria-pressed="true"]');
+  if (choice?.dataset.quiz === '7') {
+    stepBy(1);
+  } else {
+    $('#quiz-feedback').textContent = choice ? 'Belum tepat. Coba lagi!' : 'Pilih jawaban dulu.';
+  }
+}
+
+function renderLevels() {
+  $('#level-list').innerHTML = levels.map((level, index) => `<button class="level-card" data-level="${index}" ${index > state.unlocked ? 'disabled' : ''}>
+    <strong>Level ${index + 1} · ${level.label}</strong>
+    <small>${level.description}${index > state.unlocked ? ' · Terkunci' : ''}</small>
+    <span class="level-icon" aria-hidden="true">${index > state.unlocked ? '🔒' : index === state.level ? '✓' : ''}</span>
+  </button>`).join('');
+}
+
+function randomItem(items) {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+function questionFor(index) {
+  const factor = randomItem(levels[index].factors);
+  const multiplier = randomItem(index === 3 ? [6, 7, 8, 9, 10] : [6, 7, 8, 9]);
+  return { factor, multiplier, answer: factor * multiplier };
+}
+
+function answersFor(answer) {
+  const nearby = [-4, -3, -2, -1, 1, 2, 3, 4].map(offset => answer + offset).filter(value => value >= 36 && value <= 100);
+  const options = [answer];
+  while (options.length < 4) options.push(nearby.splice(Math.floor(Math.random() * nearby.length), 1)[0]);
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+  return options;
+}
+
+function renderQuestion(kind, question, onCorrect) {
+  const { factor, multiplier, answer } = question;
+  const card = $(`#${kind}-question`);
+  card.innerHTML = `<h2>${factor} × ${multiplier} = ?</h2>${handSlot(kind)}
+    <div class="answer-grid" role="group" aria-label="Pilihan jawaban">
+      ${answersFor(answer).map(value => `<button class="answer-button" data-answer="${value}">${value}</button>`).join('')}
+    </div><p class="feedback" role="status"></p>`;
+  mountHand(card.querySelector(`#${kind}-hand`), {
+    mask: (1 << (factor - 5)) - 1,
+    side: 'kanan',
+    onChange: mask => {
+      const open = digits.filter((_, index) => mask & (1 << index)).length;
+      card.querySelector('.hand-count').textContent = `${open} jari terangkat · ${open + 5} × ${multiplier} = ${(open + 5) * multiplier}`;
+    }
+  });
+
+  const buttons = all('[data-answer]', card);
+  const feedback = card.querySelector('.feedback');
+  buttons.forEach(button => button.addEventListener('click', () => {
+    if (Number(button.dataset.answer) !== answer) {
+      feedback.className = 'feedback try';
+      feedback.textContent = 'Belum tepat. Coba lagi sambil lihat jarimu.';
+      return;
+    }
+    buttons.forEach(option => { option.disabled = true; });
+    feedback.className = 'feedback good';
+    feedback.textContent = onCorrect();
+  }));
+}
+
+function later(callback, delay) {
+  clearTimeout(state.timer);
+  state.timer = setTimeout(callback, reducedMotion.matches ? 180 : delay);
+}
+
+function selectLevel(index) {
+  state.level = index;
+  localStorage.setItem('jarimatika-level', String(index));
+}
+
+function startPractice() {
+  $('#practice-level').textContent = `Level ${state.level + 1}`;
+  renderQuestion('practice', questionFor(state.level), () => {
+    if (state.level === state.unlocked && state.unlocked < 3) {
+      state.unlocked += 1;
+      localStorage.setItem('jarimatika-unlocked', String(state.unlocked));
+      selectLevel(state.unlocked);
+    }
+    later(startPractice, 850);
+    return 'Benar! Hebat, jarimu sudah menemukan polanya ⭐';
+  });
+}
+
+const quietMode = $('#quiet-mode');
+quietMode.checked = localStorage.getItem('jarimatika-quiet') === 'true';
+quietMode.addEventListener('change', () => {
+  localStorage.setItem('jarimatika-quiet', String(quietMode.checked));
+  if (state.game) {
+    if (quietMode.checked) {
+      state.game.scored = false;
+      state.game.stars = 0;
+    }
+    renderGameStats();
+  }
+});
+
+function startGame() {
+  clearTimeout(state.timer);
+  state.game = { question: 1, stars: 0, scored: !quietMode.checked };
+  renderGame();
+}
+
+function renderGameStats() {
+  const { question, stars, scored } = state.game;
+  $('#game-stats').innerHTML = `<span>Soal ${question} dari 10</span>${scored ? `<span>${stars} ⭐</span>` : ''}`;
+}
+
+function renderGame() {
+  renderGameStats();
+  renderQuestion('game', questionFor(state.level), () => {
+    const game = state.game;
+    if (game.scored) game.stars += 1;
+    renderGameStats();
+    if (game.question === 10) {
+      if (game.scored) {
+        const record = Number(localStorage.getItem('jarimatika-stars')) || 0;
+        localStorage.setItem('jarimatika-stars', String(Math.max(record, game.stars)));
+      }
+      later(() => go(game.scored ? 'parent' : 'home'), 900);
+      return game.scored ? `Selesai! Kamu dapat ${game.stars} bintang ⭐` : 'Selesai! Kamu menjawab 10 soal.';
+    }
+    later(() => {
+      game.question += 1;
+      renderGame();
+    }, 520);
+    return game.scored ? 'Benar! ⭐' : 'Benar!';
+  });
+}
+
+function renderParent() {
+  const stars = Number(localStorage.getItem('jarimatika-stars')) || 0;
+  $('#parent-summary').innerHTML = `<strong>${stars} ⭐</strong><p>Rekor bintang di perangkat ini</p><p>Level terbuka: ${state.unlocked + 1} dari 4</p>`;
+}
+
+function go(screen, moveFocus = true) {
+  clearTimeout(state.timer);
+  if (screen === 'levels') state.returnFromLevels = state.screen;
+  state.screen = screen;
+  all('.screen').forEach(section => { section.hidden = section.id !== screen; });
+  window.scrollTo(0, 0);
+  if (screen === 'tutorial') {
+    state.tutorial = 0;
+    renderTutorial(moveFocus);
+    return;
+  }
+  renderHeader({ home: '', levels: 'Jalur belajar', practice: 'Tahap 2', game: 'Tahap 3', parent: 'Untuk orang tua' }[screen]);
+  if (screen === 'levels') renderLevels();
+  if (screen === 'practice') startPractice();
+  if (screen === 'game') startGame();
+  if (screen === 'parent') renderParent();
+  const heading = $(`#${screen} h1`);
+  if (moveFocus && heading) {
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
+}
+
+document.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button || button.disabled) return;
+  const { screen, level, quiz } = button.dataset;
+  if (screen) go(screen);
+  if (level !== undefined) {
+    selectLevel(Number(level));
+    go(state.returnFromLevels === 'game' ? 'game' : 'practice');
+  }
+  if (button.hasAttribute('data-next')) stepBy(1);
+  if (quiz !== undefined) {
+    all('[data-quiz]').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+    $('#quiz-feedback').textContent = '';
+  }
+  if (button.id === 'check-quiz') checkQuiz();
+});
+
+$('#back').addEventListener('click', () => {
+  if (state.screen === 'tutorial' && state.tutorial > 0) stepBy(-1);
+  else go(state.screen === 'levels' ? state.returnFromLevels : 'home');
+});
+$('#reset-game').addEventListener('click', startGame);
+
+$('#hero-art').innerHTML = heroArt();
+$('#home-title').parentElement.insertAdjacentHTML('beforeend', rays());
+go('home', false);
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}

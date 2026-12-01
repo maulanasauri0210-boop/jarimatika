@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#00776d">
-  <meta name="description" content="Belajar perkalian 6 sampai 10 dengan jari.">
+  <meta name="theme-color" content="#07562e">
+  <meta name="description" content="Kenali angka dengan jari dan berlatih perkalian 6 sampai 10.">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
@@ -12,58 +12,107 @@
   <title>Jarimatika — Belajar dengan Jari</title>
 </head>
 <body>
+  <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="green" x2="0.9" y2="1">
+        <stop stop-color="#0c6d3c"/><stop offset="1" stop-color="#024726"/>
+      </linearGradient>
+      <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#ffdab0"/><stop offset="1" stop-color="#ffbb84"/>
+      </linearGradient>
+      <linearGradient id="cuff" x1="0" y1="1" x2="1" y2="0">
+        <stop stop-color="#228d49"/><stop offset="1" stop-color="#53b640"/>
+      </linearGradient>
+      <linearGradient id="header-green" x2="1" y2="0">
+        <stop stop-color="#0c6d3c"/><stop offset=".8" stop-color="#04512d"/>
+      </linearGradient>
+      <symbol id="wave" viewBox="0 0 390 26">
+        <path fill="url(#header-green)" d="M0 0h390v18c-45 21-74-13-119-7-38 4-52 14-78 10-37 8-67-15-101-11C58 11 43 39 0 18Z"/>
+      </symbol>
+      <symbol id="leaves" viewBox="0 0 390 45">
+        <path fill="url(#green)" d="M0 9C22-4 45 0 61 20c15-7 35-6 47 7h177c15-14 34-14 48-7C348-1 374-4 390 8v37H0Z"/>
+      </symbol>
+      <symbol id="cloud" viewBox="0 0 320 106">
+        <path fill="url(#green)" d="M73 24C40 13 15 30 9 53c-9 31 18 50 42 49 18 0 33-7 47-15 26 16 63 16 91-1 22 11 48 15 69 12 36 5 57-15 54-42-2-25-29-46-59-35-24-18-48-21-71-9-28-17-56-14-83 3-10 0-18 4-26 9Z"/>
+      </symbol>
+      <symbol id="puff" viewBox="0 0 360 270">
+        <path fill="#dff1c4" d="M59 63C53 21 107 9 144 28c23 12 44 12 63 0 40-24 91-9 91 25 0 14 8 21 21 27 31 14 40 43 23 69-8 13-4 21 1 33 11 24-10 42-19 45-5 34-44 44-79 33-37 17-68 11-97-4-33 16-55 12-76 2-37 6-56-17-51-41 4-15 0-22-9-32-18-21-12-51 4-66 15-14 16-40 43-56Z"/>
+      </symbol>
+      <symbol id="rays" viewBox="0 0 56 77">
+        <path d="M37 20 23 5M27 40 6 30M25 59 6 65" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M20 12H5m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path d="M5 3c0-1.6 1.8-2.5 3.1-1.6l13 8.9c1.2.8 1.2 2.6 0 3.4l-13 8.9C6.8 23.5 5 22.6 5 21Z" fill="currentColor"/>
+      </symbol>
+      <symbol id="trophy" viewBox="0 0 220 176">
+        <g stroke="#3b190b" stroke-width="5" stroke-linejoin="round">
+          <path fill="#ffac02" d="M58 25C5-3 0 62 43 84l35 13-4-12C29 73 21 44 32 34c7-6 17-3 27 2m103-11c53-28 58 37 15 59l-35 13 4-12c45-12 53-41 42-51-7-6-17-3-27 2M94 101h32c-2 22-1 28 20 32l7 11H67l7-11c20-5 21-13 20-32Z"/>
+          <path fill="#ffca0c" d="M49 14c0-4 3-7 7-7h108c4 0 7 3 7 7 0 64-15 103-61 103S49 78 49 14Z"/>
+          <path fill="#e77421" d="M66 143h88c5 0 7 4 8 8l5 16H53l5-16c1-4 3-8 8-8Z"/>
+        </g>
+        <path fill="#fff492" stroke="#ef8912" stroke-width="4" stroke-linejoin="round" d="m110 29 9 16 19 3-14 13 4 19-18-9-17 9 3-19-14-13 19-3Z"/>
+        <rect x="89" y="150" width="42" height="10" rx="3" fill="#ffcb28"/>
+      </symbol>
+    </defs>
+  </svg>
+
   <main class="app-shell">
     <header class="topbar">
-      <button class="brand" data-screen="home" aria-label="Kembali ke beranda"><span class="brand-hand" aria-hidden="true">🖐️</span><span>Jarimatika</span></button>
-      <button class="home-link" data-screen="home">Beranda</button>
+      <button class="back-button" id="back" aria-label="Kembali" hidden><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      <p id="header-title" tabindex="-1" class="header-title"></p>
+      <div class="progress-dots" id="progress-dots" role="group" hidden></div>
+      <svg class="header-wave" viewBox="0 0 390 26" preserveAspectRatio="none" aria-hidden="true"><use href="#wave"/></svg>
     </header>
 
-    <section id="home" class="screen active" aria-labelledby="home-title">
-      <div class="hero-card">
-        <p class="eyebrow">Belajar sambil bermain</p>
-        <h1 id="home-title">Ayo berhitung<br><span>dengan jari!</span></h1>
-        <div class="hero-hand" aria-hidden="true"><span class="hero-palm">✋</span></div>
-        <p class="hero-copy">Pakai jari, lihat polanya, lalu jadi jago perkalian 6–10.</p>
-        <button class="primary large" data-screen="levels">Mulai Belajar</button>
-      </div>
-      <div class="home-grid">
-        <button class="menu-card teal" data-screen="tutorial"><span class="menu-icon">👀</span><strong>Lihat Jari Dulu</strong><small>Pelajari posisi jari</small></button>
-        <button class="menu-card peach" data-screen="practice"><span class="menu-icon">✏️</span><strong>Coba Soal</strong><small>Latihan satu per satu</small></button>
-        <button class="menu-card purple" data-screen="game"><span class="menu-icon">⭐</span><strong>Main &amp; Skor</strong><small>10 soal seru</small></button>
-      </div>
-      <div class="offline-note"><span>✓</span> Bisa dibuka offline setelah pertama kali dibuka</div>
-      <button class="home-link parent-link" data-screen="parent">Ringkasan orang tua</button>
+    <section id="home" class="screen home-screen" aria-labelledby="home-title">
+      <div class="cloud-badge hero-badge"><svg aria-hidden="true"><use href="#cloud"/></svg><h1 id="home-title">Jarimatika</h1></div>
+      <p class="hero-copy">Belajar berhitung<br>mudah dengan jari!</p>
+      <div id="hero-art" class="hero-art" aria-hidden="true"></div>
+      <button class="primary" data-screen="tutorial">Mulai belajar <svg aria-hidden="true"><use href="#play"/></svg></button>
+      <nav class="home-menu" aria-label="Tahap belajar">
+        <button data-screen="tutorial">Lihat Jari Dulu</button>
+        <button data-screen="practice">Coba Soal</button>
+        <button data-screen="game">Main &amp; Skor</button>
+        <button data-screen="levels">Pilih level</button>
+        <button data-screen="parent">Ringkasan orang tua</button>
+      </nav>
     </section>
 
-    <section id="levels" class="screen" aria-labelledby="levels-title">
-      <div class="section-heading"><p class="eyebrow">Jalur belajar</p><h2 id="levels-title">Pilih levelmu</h2><p>Mulai dari Level 1. Level berikutnya terbuka setelah kamu makin lancar.</p></div>
+    <section id="tutorial" class="screen tutorial-screen" aria-label="Lihat Jari Dulu" hidden></section>
+
+    <section id="levels" class="screen activity" aria-labelledby="levels-title" hidden>
+      <h1 id="levels-title">Pilih levelmu</h1>
+      <p>Mulai dari Level 1. Jawab soal latihan dengan benar untuk membuka level berikutnya.</p>
       <div id="level-list" class="level-list"></div>
-      <button class="secondary full" data-screen="home">Kembali ke beranda</button>
     </section>
 
-    <section id="tutorial" class="screen" aria-labelledby="tutorial-title">
-      <div class="section-heading"><p class="eyebrow">Tahap 1</p><h2 id="tutorial-title">Lihat Jari Dulu</h2><p>Tekan jari untuk mencoba pola. Hitungan di bawah ikut berubah.</p></div>
-      <div class="tutorial-controls"><button class="round-control" id="tutorial-prev" aria-label="Perkalian sebelumnya">‹</button><div id="tutorial-progress" class="progress-dots"></div><button class="round-control" id="tutorial-next" aria-label="Perkalian berikutnya">›</button></div>
-      <article class="finger-card"><div id="tutorial-equation" class="equation"></div><div id="finger-visual" class="hand-visual" aria-label="Tangan interaktif untuk mencoba pola"></div><p id="tutorial-finger-count" class="finger-count"></p><p id="tutorial-explain" class="explain"></p></article>
-      <button class="primary full" data-screen="practice">Sudah, coba soal!</button>
+    <section id="practice" class="screen activity" aria-labelledby="practice-title" hidden>
+      <h1 id="practice-title">Coba Soal</h1>
+      <p>Tekan jari untuk membentuk angka, lalu pilih jawabannya.</p>
+      <p id="practice-level" class="stage-label"></p>
+      <article id="practice-question" class="question-card"></article>
+      <button class="secondary" data-screen="levels">Ganti level</button>
     </section>
 
-    <section id="practice" class="screen" aria-labelledby="practice-title">
-      <div class="section-heading"><p class="eyebrow">Tahap 2</p><h2 id="practice-title">Coba Soal</h2><p>Tekan jari untuk membentuk angka, lalu pilih jawabannya.</p></div>
-      <div class="practice-meta"><span id="practice-level">Level 1</span><span id="practice-count">Soal latihan</span></div>
-      <article class="question-card"><div id="practice-equation" class="equation"></div><div id="practice-fingers" class="hand-visual compact" aria-label="Petunjuk tangan interaktif"></div><p id="practice-finger-count" class="finger-count"></p><div id="answers" class="answer-grid"></div><div id="practice-feedback" class="feedback" role="status" aria-live="polite"></div></article>
-      <button class="secondary full" data-screen="levels">Ganti level</button>
+    <section id="game" class="screen activity" aria-labelledby="game-title" hidden>
+      <h1 id="game-title">Main &amp; Skor</h1>
+      <div class="game-stats" id="game-stats"></div>
+      <article id="game-question" class="question-card"></article>
+      <button class="secondary" id="reset-game">Mulai ulang</button>
+      <label class="toggle-row"><input type="checkbox" id="quiet-mode"> Mode belajar polos (tanpa skor)</label>
     </section>
 
-    <section id="game" class="screen" aria-labelledby="game-title">
-      <div class="section-heading"><p class="eyebrow">Tahap 3</p><h2 id="game-title">Main &amp; Skor</h2><p>10 soal. Kumpulkan bintangmu!</p></div>
-      <div class="game-stats"><div><strong id="game-question">1</strong><small>dari 10</small></div><div><strong id="game-stars">0</strong><small>bintang</small></div></div>
-      <article class="question-card game-card"><div id="game-equation" class="equation"></div><div id="game-fingers" class="hand-visual compact" aria-label="Tangan interaktif sebagai alat bantu"></div><p id="game-finger-count" class="finger-count"></p><div id="game-answers" class="answer-grid"></div><div id="game-feedback" class="feedback" role="status" aria-live="polite"></div></article>
-      <button class="secondary full" id="reset-game">Mulai ulang</button>
-      <label class="toggle-row"><input type="checkbox" id="quiet-mode"><span class="toggle" aria-hidden="true"></span> Mode belajar polos (tanpa skor)</label>
+    <section id="parent" class="screen activity" aria-labelledby="parent-title" hidden>
+      <h1 id="parent-title">Perjalanan belajar</h1>
+      <p>Skor tersimpan di perangkat ini saja. Tidak ada akun dan tidak ada data yang dikirim.</p>
+      <div class="parent-summary" id="parent-summary"></div>
+      <button class="primary" data-screen="home">Ke beranda</button>
     </section>
 
-    <section id="parent" class="screen" aria-labelledby="parent-title"><div class="section-heading"><p class="eyebrow">Untuk orang tua</p><h2 id="parent-title">Perjalanan belajar</h2><p>Skor tersimpan di perangkat ini saja. Tidak ada akun dan tidak ada data yang dikirim.</p></div><div class="parent-summary" id="parent-summary"></div><button class="secondary full" data-screen="home">Kembali</button></section>
+    <svg class="footer-leaves" viewBox="0 0 390 45" preserveAspectRatio="none" aria-hidden="true"><use href="#leaves"/></svg>
   </main>
 </body>
 </html>

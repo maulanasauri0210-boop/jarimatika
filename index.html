@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#fff8ec">
+  <meta name="theme-color" content="#00776d">
   <meta name="description" content="Belajar perkalian 6 sampai 10 dengan jari.">
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%F0%9F%91%8D%3C/svg%3E">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
   <script defer src="app.js"></script>
   <title>Jarimatika — Belajar dengan Jari</title>
@@ -22,7 +22,7 @@
       <div class="hero-card">
         <p class="eyebrow">Belajar sambil bermain</p>
         <h1 id="home-title">Ayo berhitung<br><span>dengan jari!</span></h1>
-        <div class="hero-hand" aria-hidden="true">🖐️</div>
+        <div class="hero-hand" aria-hidden="true"><span class="hero-palm">✋</span></div>
         <p class="hero-copy">Pakai jari, lihat polanya, lalu jadi jago perkalian 6–10.</p>
         <button class="primary large" data-screen="levels">Mulai Belajar</button>
       </div>
@@ -31,7 +31,8 @@
         <button class="menu-card peach" data-screen="practice"><span class="menu-icon">✏️</span><strong>Coba Soal</strong><small>Latihan satu per satu</small></button>
         <button class="menu-card purple" data-screen="game"><span class="menu-icon">⭐</span><strong>Main &amp; Skor</strong><small>10 soal seru</small></button>
       </div>
-      <div class="offline-note"><span>✓</span> Bisa dibuka offline setelah pertama kali dibuka</div><button class="home-link" data-screen="parent" style="margin-top:1rem">Ringkasan orang tua</button>
+      <div class="offline-note"><span>✓</span> Bisa dibuka offline setelah pertama kali dibuka</div>
+      <button class="home-link parent-link" data-screen="parent">Ringkasan orang tua</button>
     </section>
 
     <section id="levels" class="screen" aria-labelledby="levels-title">
@@ -41,23 +42,23 @@
     </section>
 
     <section id="tutorial" class="screen" aria-labelledby="tutorial-title">
-      <div class="section-heading"><p class="eyebrow">Tahap 1</p><h2 id="tutorial-title">Lihat Jari Dulu</h2><p>Tiru posisi jari ini, lalu coba hitung.</p></div>
+      <div class="section-heading"><p class="eyebrow">Tahap 1</p><h2 id="tutorial-title">Lihat Jari Dulu</h2><p>Tekan jari untuk mencoba pola. Hitungan di bawah ikut berubah.</p></div>
       <div class="tutorial-controls"><button class="round-control" id="tutorial-prev" aria-label="Perkalian sebelumnya">‹</button><div id="tutorial-progress" class="progress-dots"></div><button class="round-control" id="tutorial-next" aria-label="Perkalian berikutnya">›</button></div>
-      <article class="finger-card"><div id="tutorial-equation" class="equation"></div><div id="finger-visual" class="finger-visual" aria-label="Ilustrasi posisi jari"></div><p id="tutorial-explain" class="explain"></p></article>
+      <article class="finger-card"><div id="tutorial-equation" class="equation"></div><div id="finger-visual" class="hand-visual" aria-label="Tangan interaktif untuk mencoba pola"></div><p id="tutorial-finger-count" class="finger-count"></p><p id="tutorial-explain" class="explain"></p></article>
       <button class="primary full" data-screen="practice">Sudah, coba soal!</button>
     </section>
 
     <section id="practice" class="screen" aria-labelledby="practice-title">
-      <div class="section-heading"><p class="eyebrow">Tahap 2</p><h2 id="practice-title">Coba Soal</h2><p>Jawab pakai jari, lalu pilih jawabannya.</p></div>
-      <div class="practice-meta"><span id="practice-level">Level 1</span><span id="practice-count">Soal 1</span></div>
-      <article class="question-card"><div id="practice-equation" class="equation"></div><div id="practice-fingers" class="mini-fingers" aria-hidden="true"></div><div id="answers" class="answer-grid"></div><div id="practice-feedback" class="feedback" role="status" aria-live="polite"></div></article>
+      <div class="section-heading"><p class="eyebrow">Tahap 2</p><h2 id="practice-title">Coba Soal</h2><p>Tekan jari untuk membentuk angka, lalu pilih jawabannya.</p></div>
+      <div class="practice-meta"><span id="practice-level">Level 1</span><span id="practice-count">Soal latihan</span></div>
+      <article class="question-card"><div id="practice-equation" class="equation"></div><div id="practice-fingers" class="hand-visual compact" aria-label="Petunjuk tangan interaktif"></div><p id="practice-finger-count" class="finger-count"></p><div id="answers" class="answer-grid"></div><div id="practice-feedback" class="feedback" role="status" aria-live="polite"></div></article>
       <button class="secondary full" data-screen="levels">Ganti level</button>
     </section>
 
     <section id="game" class="screen" aria-labelledby="game-title">
       <div class="section-heading"><p class="eyebrow">Tahap 3</p><h2 id="game-title">Main &amp; Skor</h2><p>10 soal. Kumpulkan bintangmu!</p></div>
       <div class="game-stats"><div><strong id="game-question">1</strong><small>dari 10</small></div><div><strong id="game-stars">0</strong><small>bintang</small></div></div>
-      <article class="question-card game-card"><div id="game-equation" class="equation"></div><div id="game-answers" class="answer-grid"></div><div id="game-feedback" class="feedback" role="status" aria-live="polite"></div></article>
+      <article class="question-card game-card"><div id="game-equation" class="equation"></div><div id="game-fingers" class="hand-visual compact" aria-label="Tangan interaktif sebagai alat bantu"></div><p id="game-finger-count" class="finger-count"></p><div id="game-answers" class="answer-grid"></div><div id="game-feedback" class="feedback" role="status" aria-live="polite"></div></article>
       <button class="secondary full" id="reset-game">Mulai ulang</button>
       <label class="toggle-row"><input type="checkbox" id="quiet-mode"><span class="toggle" aria-hidden="true"></span> Mode belajar polos (tanpa skor)</label>
     </section>

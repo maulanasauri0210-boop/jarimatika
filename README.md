@@ -1,12 +1,24 @@
-# Jarimatika — Belajar dengan Jari
+# Jarimatika — Belajar Perkalian 6–10 dengan Jari
 
-Web app untuk anak usia 4–9 tahun belajar perkalian 6–10 dengan jari.
+Web app (PWA) untuk anak usia 4–9 tahun. Tiga tahap: Lihat Jari Dulu
+(tutorial), Coba Soal (latihan), Main & Skor (game 10 soal + bintang).
+Level 1–4, skor tersimpan lokal, tanpa login/iklan/data pribadi.
 
-- **Lihat Jari Dulu** — tutorial posisi jari untuk tiap perkalian 6–10
-- **Coba Soal** — soal acak, jawaban salah menampilkan lagi posisi jarinya
-- **Main & Skor** — game 10 soal, bintang per jawaban benar
-- Level 1–4, progres tersimpan di perangkat (localStorage)
-- PWA: bisa dipasang ke home screen, offline setelah dibuka pertama kali
-- Tanpa login, tanpa iklan, tanpa pengumpulan data
+## v2 (1 Des 2026)
 
-Jalankan lokal: `python3 -m http.server 8000` lalu buka `http://127.0.0.1:8000/`
+- Desain modern: gradient lembut, kartu berbayang, transisi layar ~250 ms.
+- Tangan SVG interaktif — tiap jari bisa ditekan (klik/sentuh/Enter/Space),
+  menekuk dengan animasi ~250 ms, hitungan update live. Dipakai di tutorial,
+  latihan, dan game.
+- Tangan hero beranda melambai, bintang pop + goyang saat salah,
+  `prefers-reduced-motion` dihormati.
+- Ikon PWA 192 + 512 px terisi di `manifest.json`, service worker `jarimatika-v2`
+  (cache-first, offline penuh).
+
+## Struktur
+
+- `index.html`, `app.js`, `styles.css`, `manifest.json`, `sw.js`
+- `icons/icon-192.png`, `icons/icon-512.png`
+- `assets/nunito-latin.woff2`
+
+Vanilla HTML/CSS/JS + inline SVG, tanpa framework/CDN — cepat dan offline penuh.

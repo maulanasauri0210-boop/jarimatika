@@ -73,15 +73,18 @@
       <div id="hero-art" class="hero-art" aria-hidden="true"></div>
       <button class="primary" data-screen="tutorial">Mulai belajar <svg aria-hidden="true"><use href="#play"/></svg></button>
       <nav class="home-menu" aria-label="Tahap belajar">
-        <button data-screen="tutorial">Lihat Jari Dulu</button>
-        <button data-screen="practice">Coba Soal</button>
-        <button data-screen="game">Main &amp; Skor</button>
-        <button data-screen="levels">Pilih level</button>
-        <button data-screen="parent">Ringkasan orang tua</button>
+        <button class="secondary" data-screen="basics">Latihan satuan &amp; puluhan</button>
+        <button class="secondary" data-screen="practice">Belajar perkalian</button>
+        <button class="secondary" data-screen="game">Bermain</button>
+        <button class="parent-link" data-screen="parent">Untuk orang tua</button>
       </nav>
     </section>
 
     <section id="tutorial" class="screen tutorial-screen" aria-label="Lihat Jari Dulu" hidden></section>
+
+    <section id="basics" class="screen activity basics-screen" aria-labelledby="basics-title" hidden>
+      <div id="basics-content"></div>
+    </section>
 
     <section id="levels" class="screen activity" aria-labelledby="levels-title" hidden>
       <h1 id="levels-title">Pilih levelmu</h1>

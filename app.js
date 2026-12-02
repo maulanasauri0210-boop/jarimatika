@@ -17,7 +17,8 @@ const state = {
   returnFromLevels: 'home',
   tutorial: 0,
   game: null,
-  timer: 0
+  timer: 0,
+  practiceStarted: false
 };
 
 const instructions = [
@@ -351,8 +352,8 @@ function renderQuestion(kind, question, onCorrect) {
     mask: (1 << (factor - 5)) - 1,
     side: 'kanan',
     onChange: mask => {
-      const open = digits.filter((_, index) => mask & (1 << index)).length;
-      card.querySelector('.hand-count').textContent = `${open} jari terangkat · ${open + 5} × ${multiplier} = ${(open + 5) * multiplier}`;
+      const value = (mask & 1 ? 5 : 0) + [1, 2, 3, 4].filter(index => mask & (1 << index)).length;
+      card.querySelector('.hand-count').textContent = `Tanganmu menunjukkan ${value}`;
     }
   });
 
@@ -360,19 +361,21 @@ function renderQuestion(kind, question, onCorrect) {
   const feedback = card.querySelector('.feedback');
   buttons.forEach(button => button.addEventListener('click', () => {
     if (Number(button.dataset.answer) !== answer) {
+      if (kind === 'game' && state.game) state.game.hadMistake = true;
       feedback.className = 'feedback try';
       feedback.textContent = 'Belum tepat. Coba lagi sambil lihat jarimu.';
       return;
     }
     buttons.forEach(option => { option.disabled = true; });
     feedback.className = 'feedback good';
-    feedback.textContent = onCorrect();
+    const result = onCorrect();
+    feedback.textContent = `Benar, ${factor} × ${multiplier} = ${answer}. ${result.message}`;
+    const next = document.createElement('button');
+    next.className = 'primary next-question';
+    next.textContent = result.last ? 'Lihat hasil' : 'Soal berikutnya';
+    next.addEventListener('click', result.next);
+    card.append(next);
   }));
-}
-
-function later(callback, delay) {
-  clearTimeout(state.timer);
-  state.timer = setTimeout(callback, reducedMotion.matches ? 180 : delay);
 }
 
 function selectLevel(index) {
@@ -382,15 +385,24 @@ function selectLevel(index) {
 
 function startPractice() {
   $('#practice-level').textContent = `Level ${state.level + 1}`;
+  if (!state.practiceStarted) {
+    $('#practice-question').innerHTML = `<div class="guided-example"><h2>Contoh terpandu</h2><p>Untuk ${7} × ${6}, gunakan kedua tangan. Tangan kiri membantu puluhan dan tangan kanan membantu satuan.</p>${formula(7, '×', 6, '=', 42)}<p class="feedback good">Sekarang coba soalmu sendiri.</p><button class="primary" data-start-practice>Mulai soal perkalian</button></div>`;
+    return;
+  }
   renderQuestion('practice', questionFor(state.level), () => {
     if (state.level === state.unlocked && state.unlocked < 3) {
       state.unlocked += 1;
       localStorage.setItem('jarimatika-unlocked', String(state.unlocked));
       selectLevel(state.unlocked);
     }
-    later(startPractice, 850);
-    return 'Benar! Hebat, jarimu sudah menemukan polanya ⭐';
+    return { message: 'Benar! Hebat, jarimu sudah menemukan polanya ⭐', next: startPractice };
   });
+}
+
+function renderBasics() {
+  $('#basics-content').innerHTML = `<h1 id="basics-title">Latihan satuan &amp; puluhan</h1><p>Latih gerakan dari tutorial sebelum belajar perkalian.</p><div class="guided-example"><h2>5 + 2 = 7</h2><p>Tangan kanan menunjukkan satuan. Tangan kiri menunjukkan puluhan.</p><div class="intro-hands"><div>${handSlot('basic-left')}</div><div>${handSlot('basic-right')}</div></div></div><button class="primary" data-screen="home">Ke beranda</button><button class="secondary" data-screen="practice">Belajar perkalian</button>`;
+  mountHand($('#basic-left-hand'), { mask: digitMask(1), side: 'kiri', mirror: false, onChange: value => { $('#basic-left-count').textContent = countText(value, 'kiri'); } });
+  mountHand($('#basic-right-hand'), { mask: digitMask(7), side: 'kanan', mirror: true, onChange: value => { $('#basic-right-count').textContent = countText(value, 'kanan'); } });
 }
 
 const quietMode = $('#quiet-mode');
@@ -408,7 +420,7 @@ quietMode.addEventListener('change', () => {
 
 function startGame() {
   clearTimeout(state.timer);
-  state.game = { question: 1, stars: 0, scored: !quietMode.checked };
+  state.game = { question: 1, stars: 0, scored: !quietMode.checked, firstTry: 0, completed: 0, hadMistake: false };
   renderGame();
 }
 
@@ -422,26 +434,38 @@ function renderGame() {
   renderQuestion('game', questionFor(state.level), () => {
     const game = state.game;
     if (game.scored) game.stars += 1;
+    game.completed += 1;
+    if (!game.hadMistake) game.firstTry += 1;
     renderGameStats();
     if (game.question === 10) {
       if (game.scored) {
         const record = Number(localStorage.getItem('jarimatika-stars')) || 0;
         localStorage.setItem('jarimatika-stars', String(Math.max(record, game.stars)));
       }
-      later(() => go(game.scored ? 'parent' : 'home'), 900);
-      return game.scored ? `Selesai! Kamu dapat ${game.stars} bintang ⭐` : 'Selesai! Kamu menjawab 10 soal.';
+      localStorage.setItem('jarimatika-last-session', JSON.stringify({ completed: game.completed, firstTry: game.firstTry, needsReview: 10 - game.firstTry, scored: game.scored }));
+      return { message: game.scored ? `Selesai! Kamu dapat ${game.stars} bintang ⭐` : 'Selesai! Kamu menjawab 10 soal.', last: true, next: () => renderGameResult() };
     }
-    later(() => {
+    const next = () => {
       game.question += 1;
+      game.hadMistake = false;
       renderGame();
-    }, 520);
-    return game.scored ? 'Benar! ⭐' : 'Benar!';
+    };
+    return { message: game.scored ? 'Benar! ⭐' : 'Benar!', next };
   });
+}
+
+function renderGameResult() {
+  const game = state.game;
+  const label = game.scored ? 'Kamu menyelesaikan 10 soal!' : 'Kamu menjawab 10 soal!';
+  $('#game-question').innerHTML = `<div class="result-card"><h2>${label}</h2><p>${game.firstTry} benar pada percobaan pertama.</p><p>${10 - game.firstTry} soal perlu diulang.</p><div class="tutorial-actions"><button class="primary" data-restart-game>Main lagi</button><button class="secondary" data-screen="home">Ke beranda</button></div></div>`;
+  $('#game-stats').innerHTML = `<span>10 soal selesai</span>${game.scored ? `<span>${game.stars} ⭐</span>` : '<span>Tanpa skor</span>'}`;
 }
 
 function renderParent() {
   const stars = Number(localStorage.getItem('jarimatika-stars')) || 0;
-  $('#parent-summary').innerHTML = `<strong>${stars} ⭐</strong><p>Rekor bintang di perangkat ini</p><p>Level terbuka: ${state.unlocked + 1} dari 4</p>`;
+  let session = {};
+  try { session = JSON.parse(localStorage.getItem('jarimatika-last-session')) || {}; } catch {}
+  $('#parent-summary').innerHTML = `<strong>${stars} ⭐</strong><p>Rekor bintang di perangkat ini</p><p>Soal selesai: ${session.completed || 0}</p><p>Benar percobaan pertama: ${session.firstTry || 0}</p><p>Materi perlu diulang: ${session.needsReview || 0}</p><p>Level terbuka: ${state.unlocked + 1} dari 4</p>`;
 }
 
 function go(screen, moveFocus = true) {
@@ -455,9 +479,10 @@ function go(screen, moveFocus = true) {
     renderTutorial(moveFocus);
     return;
   }
-  renderHeader({ home: '', levels: 'Jalur belajar', practice: 'Tahap 2', game: 'Tahap 3', parent: 'Untuk orang tua' }[screen]);
+  renderHeader({ home: '', basics: 'Latihan satuan & puluhan', levels: 'Pilih level', practice: 'Belajar perkalian', game: 'Bermain', parent: 'Untuk orang tua' }[screen]);
   if (screen === 'levels') renderLevels();
-  if (screen === 'practice') startPractice();
+  if (screen === 'basics') renderBasics();
+  if (screen === 'practice') { state.practiceStarted = false; startPractice(); }
   if (screen === 'game') startGame();
   if (screen === 'parent') renderParent();
   const heading = $(`#${screen} h1`);
@@ -482,6 +507,11 @@ document.addEventListener('click', event => {
     $('#quiz-feedback').textContent = '';
   }
   if (button.id === 'check-quiz') checkQuiz();
+  if (button.hasAttribute('data-start-practice')) {
+    state.practiceStarted = true;
+    startPractice();
+  }
+  if (button.hasAttribute('data-restart-game')) startGame();
 });
 
 $('#back').addEventListener('click', () => {

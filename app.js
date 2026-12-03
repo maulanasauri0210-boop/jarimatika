@@ -17,6 +17,7 @@ const state = {
   returnFromLevels: 'home',
   tutorial: 0,
   game: null,
+  bentuk: null,
   timer: 0,
   practiceStarted: false
 };
@@ -186,6 +187,9 @@ function mountHand(container, { mask, side, mirror, onChange }) {
     const wasFocused = target === document.activeElement;
     current ^= 1 << index;
     draw();
+    const changed = container.querySelector(`[data-finger="${index}"]`);
+    changed?.classList.add('finger-changed');
+    window.setTimeout(() => changed?.classList.remove('finger-changed'), 520);
     if (wasFocused) {
       container.querySelector(`[data-finger="${index}"]`).focus({ preventScroll: true });
     }
@@ -204,6 +208,108 @@ function mountHand(container, { mask, side, mirror, onChange }) {
   };
   draw();
   onChange(current);
+}
+
+const bentukChallenges = [
+  { target: 5, title: 'Bentuk 5', prompt: 'Coba tunjukkan angka 5.', concept: 'nilai ibu jari', explanation: 'Ibu jari bernilai 5!' },
+  { target: 7, title: 'Bentuk 7', prompt: 'Coba tunjukkan angka 7.', concept: 'gabungan jari satu tangan', explanation: 'Ibu jari bernilai 5, dua jari lainnya bernilai 2. Jadi 7!' },
+  { target: 12, title: 'Bentuk 12', prompt: 'Coba tunjukkan angka 12.', concept: 'gabungan dua tangan', explanation: 'Tangan kiri 10, tangan kanan 2. Jadi 12!' }
+];
+
+function valueForMask(mask, side) {
+  return ((mask & 1 ? 5 : 0) + [1, 2, 3, 4].filter(index => mask & (1 << index)).length) * (side === 'kiri' ? 10 : 1);
+}
+
+function fingerHint(mask, side, targetValue) {
+  const value = valueForMask(mask, side);
+  const unit = side === 'kiri' ? 10 : 1;
+  if (value === targetValue) return 'Sudah tepat. Tekan Periksa.';
+  if (value === 0) return 'Mulai dari ibu jari, nilainya 5.';
+  const names = ['ibu jari', 'telunjuk', 'jari tengah', 'jari manis', 'kelingking'];
+  const delta = targetValue - value;
+  const candidates = names.map((name, index) => ({ name, index, open: Boolean(mask & (1 << index)), amount: index === 0 ? 5 : unit })).filter(item => delta > 0 ? !item.open : item.open);
+  const chosen = candidates.sort((a, b) => a.index - b.index).find(item => Math.abs(delta) >= item.amount) || candidates[0];
+  if (!chosen) return delta > 0 ? `Buka jari untuk menambah ${Math.abs(delta)}.` : `Tutup jari untuk mengurangi ${Math.abs(delta)}.`;
+  return delta > 0
+    ? `Sudah ${value}. Buka ${chosen.name} ${side} untuk menambah ${chosen.amount}.`
+    : `Sudah ${value}. Tutup ${chosen.name} ${side} untuk mengurangi ${chosen.amount}.`;
+}
+
+function bentukHint(challenge) {
+  const { left, right } = state.bentuk.masks;
+  if (challenge.target < 10) return fingerHint(right, 'kanan', challenge.target);
+  const leftValue = valueForMask(left, 'kiri');
+  const rightValue = valueForMask(right, 'kanan');
+  if (leftValue !== 10) return fingerHint(left, 'kiri', 10);
+  if (rightValue !== 2) return fingerHint(right, 'kanan', 2);
+  return 'Sudah tepat. Tekan Periksa.';
+}
+
+function renderBentuk() {
+  const index = state.bentuk.index;
+  if (index >= bentukChallenges.length) return renderBentukSummary();
+  const challenge = bentukChallenges[index];
+  const content = $('#bentuk-content');
+  content.innerHTML = `<div class="bentuk-progress" aria-label="Tantangan ${index + 1} dari 3">${bentukChallenges.map((_, i) => `<span class="${i === index ? 'current' : i < index ? 'done' : ''}"></span>`).join('')}</div>
+    <h1 id="bentuk-title">${challenge.title}</h1><p class="bentuk-prompt">${challenge.prompt}</p>
+    <div class="bentuk-hands ${challenge.target === 12 ? 'two-hands' : ''}">
+      ${challenge.target === 12 ? `<div class="bentuk-hand-column"><div id="bentuk-left-hand"></div><p id="bentuk-left-count" class="hand-count" aria-live="polite"></p></div>` : ''}
+      <div class="bentuk-hand-column"><div id="bentuk-right-hand"></div><p id="bentuk-right-count" class="hand-count" aria-live="polite"></p></div>
+    </div>
+    <p id="bentuk-hint" class="bentuk-hint" role="status">${bentukHint(challenge)}</p>
+    <p id="bentuk-feedback" class="feedback" role="status"></p>
+    <button class="primary" id="check-bentuk">Periksa</button>
+    <button class="secondary" id="bentuk-home">Ke beranda</button>`;
+  const update = () => {
+    $('#bentuk-right-count').textContent = countText(state.bentuk.masks.right, 'kanan');
+    if (challenge.target === 12) $('#bentuk-left-count').textContent = countText(state.bentuk.masks.left, 'kiri');
+    $('#bentuk-hint').textContent = bentukHint(challenge);
+  };
+  mountHand($('#bentuk-right-hand'), { mask: state.bentuk.masks.right, side: 'kanan', mirror: true, onChange: mask => { state.bentuk.masks.right = mask; update(); } });
+  if (challenge.target === 12) mountHand($('#bentuk-left-hand'), { mask: state.bentuk.masks.left, side: 'kiri', mirror: false, onChange: mask => { state.bentuk.masks.left = mask; update(); } });
+  update();
+  $('#check-bentuk').addEventListener('click', checkBentuk);
+  $('#bentuk-home').addEventListener('click', () => go('home'));
+}
+
+function checkBentuk() {
+  const challenge = bentukChallenges[state.bentuk.index];
+  const right = valueForMask(state.bentuk.masks.right, 'kanan');
+  const left = valueForMask(state.bentuk.masks.left, 'kiri');
+  const correct = challenge.target === 12 ? left === 10 && right === 2 : right === challenge.target;
+  const feedback = $('#bentuk-feedback');
+  if (!correct) {
+    state.bentuk.firstTry[state.bentuk.index] = false;
+    state.bentuk.wrongMasks[state.bentuk.index] = { left, right };
+    feedback.className = 'feedback try';
+    feedback.textContent = `Belum tepat. ${bentukHint(challenge)}`;
+    return;
+  }
+  feedback.className = 'feedback good';
+  feedback.textContent = challenge.explanation;
+  state.bentuk.completed[state.bentuk.index] = true;
+  const queue = state.bentuk.retry || [0, 1, 2];
+  $('#check-bentuk').textContent = state.bentuk.queueIndex === queue.length - 1 ? 'Lihat ringkasan' : 'Lanjut';
+  $('#check-bentuk').onclick = () => {
+    state.bentuk.queueIndex += 1;
+    if (state.bentuk.queueIndex >= queue.length) return renderBentukSummary();
+    state.bentuk.index = queue[state.bentuk.queueIndex];
+    state.bentuk.masks = { left: 0, right: 0 };
+    renderBentuk();
+  };
+}
+
+function renderBentukSummary() {
+  const wrong = state.bentuk.firstTry.map((value, index) => value === false ? index : -1).filter(index => index >= 0);
+  const concepts = wrong.map(index => `<li>${bentukChallenges[index].concept}${index === 1 && state.bentuk.wrongMasks[index]?.right === digitMask(6) ? ' (bedakan 4 dan 5)' : ''}</li>`).join('');
+  $('#bentuk-content').innerHTML = `<h1 id="bentuk-title">Latihan selesai!</h1><div class="result-card"><h2>${bentukChallenges.length - wrong.length} benar pada percobaan pertama</h2><p>${wrong.length ? `Yang perlu diulang: ${wrong.map(index => bentukChallenges[index].title).join(', ')}.` : 'Semua tantangan benar sejak percobaan pertama.'}</p><h3>Ringkasan orang tua</h3>${wrong.length ? `<p>Bantu anak melatih konsep berikut.</p><ul class="concept-list">${concepts}</ul>` : '<p>Nilai ibu jari, gabungan satu tangan, dan gabungan dua tangan sudah dipakai dengan tepat.</p>'}</div>${wrong.length ? '<button class="primary" id="retry-bentuk">Coba lagi soal tadi</button>' : ''}<button class="secondary" id="bentuk-home">Ke beranda</button>`;
+  $('#retry-bentuk')?.addEventListener('click', () => { state.bentuk.retry = wrong; state.bentuk.queueIndex = 0; state.bentuk.index = wrong[0]; state.bentuk.masks = { left: 0, right: 0 }; renderBentuk(); });
+  $('#bentuk-home').addEventListener('click', () => go('home'));
+}
+
+function startBentuk() {
+  state.bentuk = { index: 0, queueIndex: 0, masks: { left: 0, right: 0 }, firstTry: [true, true, true], wrongMasks: [], completed: [false, false, false], retry: null };
+  renderBentuk();
 }
 
 function handSlot(key, intro = false) {
@@ -479,12 +585,13 @@ function go(screen, moveFocus = true) {
     renderTutorial(moveFocus);
     return;
   }
-  renderHeader({ home: '', basics: 'Latihan satuan & puluhan', levels: 'Pilih level', practice: 'Belajar perkalian', game: 'Bermain', parent: 'Untuk orang tua' }[screen]);
+  renderHeader({ home: '', basics: 'Latihan satuan & puluhan', levels: 'Pilih level', practice: 'Belajar perkalian', game: 'Bermain', bentuk: 'Bentuk Angka', parent: 'Untuk orang tua' }[screen]);
   if (screen === 'levels') renderLevels();
   if (screen === 'basics') renderBasics();
   if (screen === 'practice') { state.practiceStarted = false; startPractice(); }
   if (screen === 'game') startGame();
   if (screen === 'parent') renderParent();
+  if (screen === 'bentuk') startBentuk();
   const heading = $(`#${screen} h1`);
   if (moveFocus && heading) {
     heading.tabIndex = -1;

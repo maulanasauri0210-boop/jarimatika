@@ -190,6 +190,8 @@ svg { display: block; }
 .hand-svg { width: min(100%, 308px); height: clamp(225px, 36svh, 313px); overflow: visible; touch-action: manipulation; }
 .finger-hit { fill: transparent; stroke: transparent; cursor: pointer; }
 .finger-hit:focus-visible { outline: none; fill: #fff7b96f; stroke: #0a6385; stroke-width: 3; }
+.finger-hit.finger-changed { fill: #ffd35a99; stroke: #ed5100; stroke-width: 5; animation: finger-pulse .52s ease-out; }
+@keyframes finger-pulse { 0% { opacity: .35; } 35% { opacity: 1; } 100% { opacity: .15; } }
 .hand-count { text-align: center; font-weight: 900; line-height: 1.15; font-size: .95rem; min-height: 1em; }
 .instruction {
   display: grid;
@@ -306,6 +308,26 @@ svg { display: block; }
 .parent-summary strong { font-size: 2.3rem; }
 .toggle-row { min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 7px; font-weight: 800; }
 .toggle-row input { width: 21px; height: 21px; accent-color: var(--green); }
+
+.bentuk-screen { gap: 10px; }
+.bentuk-screen > div { display: grid; gap: 10px; }
+.bentuk-progress { display: flex; justify-content: center; gap: 12px; }
+.bentuk-progress span { width: 17px; height: 17px; border: 2px solid var(--green); border-radius: 50%; background: #fff8e5; }
+.bentuk-progress .current { background: #ff9400; }
+.bentuk-progress .done { background: #2e9f4b; }
+.bentuk-screen h1 { text-align: center; font-size: clamp(2rem, 9vw, 2.7rem); font-weight: 1000; line-height: 1; }
+.bentuk-prompt { padding: 12px 18px; border-radius: 28px; background: #e1efc5; text-align: center; font-size: clamp(1.3rem, 7vw, 1.85rem); font-weight: 1000; }
+.bentuk-hands { display: grid; place-items: center; min-height: 255px; }
+.bentuk-hands.two-hands { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.bentuk-hand-column { min-width: 0; width: 100%; }
+.bentuk-hand-column .hand-svg { height: clamp(190px, 31svh, 260px); }
+.bentuk-hint { min-height: 52px; display: grid; place-items: center; padding: 8px 13px; border-radius: 22px; background: #fff0bd; color: #743209; font-weight: 900; text-align: center; }
+.concept-list { margin: 0; padding-left: 23px; text-align: left; font-weight: 900; }
+.result-card h3 { font-size: 1.25rem; }
+
+@media (max-width: 390px) {
+  .bentuk-hands.two-hands .hand-svg { height: 190px; }
+}
 
 @media (max-width: 350px) {
   .cloud-badge { min-height: 94px; }

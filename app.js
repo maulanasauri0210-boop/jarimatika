@@ -223,11 +223,15 @@ function valueForMask(mask, side) {
 function fingerHint(mask, side, targetValue) {
   const value = valueForMask(mask, side);
   const unit = side === 'kiri' ? 10 : 1;
+  const thumbAmount = side === 'kiri' ? 50 : 5;
   if (value === targetValue) return 'Sudah tepat. Tekan Periksa.';
-  if (value === 0) return 'Mulai dari ibu jari, nilainya 5.';
   const names = ['ibu jari', 'telunjuk', 'jari tengah', 'jari manis', 'kelingking'];
+  if (value === 0) {
+    const startingIndex = side === 'kiri' && targetValue < thumbAmount ? 1 : 0;
+    return `Mulai dari ${names[startingIndex]} ${side}, nilainya ${startingIndex === 0 ? thumbAmount : unit}.`;
+  }
   const delta = targetValue - value;
-  const candidates = names.map((name, index) => ({ name, index, open: Boolean(mask & (1 << index)), amount: index === 0 ? 5 : unit })).filter(item => delta > 0 ? !item.open : item.open);
+  const candidates = names.map((name, index) => ({ name, index, open: Boolean(mask & (1 << index)), amount: index === 0 ? thumbAmount : unit })).filter(item => delta > 0 ? !item.open : item.open);
   const chosen = candidates.sort((a, b) => a.index - b.index).find(item => Math.abs(delta) >= item.amount) || candidates[0];
   if (!chosen) return delta > 0 ? `Buka jari untuk menambah ${Math.abs(delta)}.` : `Tutup jari untuk mengurangi ${Math.abs(delta)}.`;
   return delta > 0
@@ -301,9 +305,10 @@ function checkBentuk() {
 
 function renderBentukSummary() {
   const wrong = state.bentuk.firstTry.map((value, index) => value === false ? index : -1).filter(index => index >= 0);
+  const retryable = wrong.filter(index => !state.bentuk.completed[index]);
   const concepts = wrong.map(index => `<li>${bentukChallenges[index].concept}${index === 1 && state.bentuk.wrongMasks[index]?.right === digitMask(6) ? ' (bedakan 4 dan 5)' : ''}</li>`).join('');
-  $('#bentuk-content').innerHTML = `<h1 id="bentuk-title">Latihan selesai!</h1><div class="result-card"><h2>${bentukChallenges.length - wrong.length} benar pada percobaan pertama</h2><p>${wrong.length ? `Yang perlu diulang: ${wrong.map(index => bentukChallenges[index].title).join(', ')}.` : 'Semua tantangan benar sejak percobaan pertama.'}</p><h3>Ringkasan orang tua</h3>${wrong.length ? `<p>Bantu anak melatih konsep berikut.</p><ul class="concept-list">${concepts}</ul>` : '<p>Nilai ibu jari, gabungan satu tangan, dan gabungan dua tangan sudah dipakai dengan tepat.</p>'}</div>${wrong.length ? '<button class="primary" id="retry-bentuk">Coba lagi soal tadi</button>' : ''}<button class="secondary" id="bentuk-home">Ke beranda</button>`;
-  $('#retry-bentuk')?.addEventListener('click', () => { state.bentuk.retry = wrong; state.bentuk.queueIndex = 0; state.bentuk.index = wrong[0]; state.bentuk.masks = { left: 0, right: 0 }; renderBentuk(); });
+  $('#bentuk-content').innerHTML = `<h1 id="bentuk-title">Latihan selesai!</h1><div class="result-card"><h2>${bentukChallenges.length - wrong.length} benar pada percobaan pertama</h2><p>${wrong.length ? `Yang perlu diulang: ${wrong.map(index => bentukChallenges[index].title).join(', ')}.` : 'Semua tantangan benar sejak percobaan pertama.'}</p><h3>Ringkasan orang tua</h3>${wrong.length ? `<p>Bantu anak melatih konsep berikut.</p><ul class="concept-list">${concepts}</ul>` : '<p>Nilai ibu jari, gabungan satu tangan, dan gabungan dua tangan sudah dipakai dengan tepat.</p>'}</div>${retryable.length ? '<button class="primary" id="retry-bentuk">Coba lagi soal tadi</button>' : ''}<button class="secondary" id="bentuk-home">Ke beranda</button>`;
+  $('#retry-bentuk')?.addEventListener('click', () => { state.bentuk.retry = retryable; state.bentuk.queueIndex = 0; state.bentuk.index = retryable[0]; state.bentuk.masks = { left: 0, right: 0 }; renderBentuk(); });
   $('#bentuk-home').addEventListener('click', () => go('home'));
 }
 

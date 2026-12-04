@@ -291,7 +291,7 @@ function checkBentuk() {
   }
   feedback.className = 'feedback good';
   feedback.textContent = challenge.explanation;
-  state.bentuk.completed[state.bentuk.index] = true;
+  if (state.bentuk.retry) state.bentuk.retryDone[state.bentuk.index] = true;
   const queue = state.bentuk.retry || [0, 1, 2];
   $('#check-bentuk').textContent = state.bentuk.queueIndex === queue.length - 1 ? 'Lihat ringkasan' : 'Lanjut';
   $('#check-bentuk').onclick = () => {
@@ -305,7 +305,7 @@ function checkBentuk() {
 
 function renderBentukSummary() {
   const wrong = state.bentuk.firstTry.map((value, index) => value === false ? index : -1).filter(index => index >= 0);
-  const retryable = wrong.filter(index => !state.bentuk.completed[index]);
+  const retryable = wrong.filter(index => !state.bentuk.retryDone[index]);
   const concepts = wrong.map(index => `<li>${bentukChallenges[index].concept}${index === 1 && state.bentuk.wrongMasks[index]?.right === digitMask(6) ? ' (bedakan 4 dan 5)' : ''}</li>`).join('');
   $('#bentuk-content').innerHTML = `<h1 id="bentuk-title">Latihan selesai!</h1><div class="result-card"><h2>${bentukChallenges.length - wrong.length} benar pada percobaan pertama</h2><p>${wrong.length ? `Yang perlu diulang: ${wrong.map(index => bentukChallenges[index].title).join(', ')}.` : 'Semua tantangan benar sejak percobaan pertama.'}</p><h3>Ringkasan orang tua</h3>${wrong.length ? `<p>Bantu anak melatih konsep berikut.</p><ul class="concept-list">${concepts}</ul>` : '<p>Nilai ibu jari, gabungan satu tangan, dan gabungan dua tangan sudah dipakai dengan tepat.</p>'}</div>${retryable.length ? '<button class="primary" id="retry-bentuk">Coba lagi soal tadi</button>' : ''}<button class="secondary" id="bentuk-home">Ke beranda</button>`;
   $('#retry-bentuk')?.addEventListener('click', () => { state.bentuk.retry = retryable; state.bentuk.queueIndex = 0; state.bentuk.index = retryable[0]; state.bentuk.masks = { left: 0, right: 0 }; renderBentuk(); });
@@ -313,7 +313,7 @@ function renderBentukSummary() {
 }
 
 function startBentuk() {
-  state.bentuk = { index: 0, queueIndex: 0, masks: { left: 0, right: 0 }, firstTry: [true, true, true], wrongMasks: [], completed: [false, false, false], retry: null };
+  state.bentuk = { index: 0, queueIndex: 0, masks: { left: 0, right: 0 }, firstTry: [true, true, true], wrongMasks: [], retryDone: [false, false, false], retry: null };
   renderBentuk();
 }
 

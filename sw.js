@@ -1,4 +1,4 @@
-const CACHE = 'jarimatika-v3';
+const CACHE = 'jarimatika-v4';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png', './assets/nunito-latin.woff2'

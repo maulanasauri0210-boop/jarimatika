@@ -54,13 +54,32 @@ svg { display: block; }
 }
 .header-wave { position: absolute; bottom: 0; left: 0; width: 100%; height: 26px; z-index: -1; }
 .header-title {
-  margin-inline: 46px 17px;
+  margin-inline: 46px 57px;
   color: #fffdf4;
   font-size: clamp(1.2rem, 6.4vw, 1.9rem);
   font-weight: 1000;
   line-height: 1.02;
   text-wrap: balance;
 }
+.mute-button {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 13px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 7px;
+  border: 0;
+  border-radius: 14px;
+  color: var(--green);
+  background: var(--cream);
+}
+.mute-button svg { width: 25px; height: 25px; }
+.mute-button .mute-icon-off { display: none; }
+.mute-button.is-muted .mute-icon-on { display: none; }
+.mute-button.is-muted .mute-icon-off { display: block; }
 .header-title.compact { font-size: clamp(1rem, 5.4vw, 1.5rem); }
 .back-button {
   position: absolute;

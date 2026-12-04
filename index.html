@@ -47,6 +47,14 @@
       <symbol id="play" viewBox="0 0 24 24">
         <path d="M5 3c0-1.6 1.8-2.5 3.1-1.6l13 8.9c1.2.8 1.2 2.6 0 3.4l-13 8.9C6.8 23.5 5 22.6 5 21Z" fill="currentColor"/>
       </symbol>
+      <symbol id="speaker-on" viewBox="0 0 24 24">
+        <path d="M3 9v6h4l5 4V5L7 9H3Z" fill="currentColor"/>
+        <path d="M16 8.5c1.1 1 1.7 2.2 1.7 3.5s-.6 2.5-1.7 3.5m2.5-9.5c1.8 1.7 2.8 3.7 2.8 6s-1 4.3-2.8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="speaker-off" viewBox="0 0 24 24">
+        <path d="M3 9v6h4l5 4V5L7 9H3Z" fill="currentColor"/>
+        <path d="m17 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
       <symbol id="trophy" viewBox="0 0 220 176">
         <g stroke="#3b190b" stroke-width="5" stroke-linejoin="round">
           <path fill="#ffac02" d="M58 25C5-3 0 62 43 84l35 13-4-12C29 73 21 44 32 34c7-6 17-3 27 2m103-11c53-28 58 37 15 59l-35 13 4-12c45-12 53-41 42-51-7-6-17-3-27 2M94 101h32c-2 22-1 28 20 32l7 11H67l7-11c20-5 21-13 20-32Z"/>
@@ -63,6 +71,10 @@
     <header class="topbar">
       <button class="back-button" id="back" aria-label="Kembali" hidden><svg aria-hidden="true"><use href="#arrow"/></svg></button>
       <p id="header-title" tabindex="-1" class="header-title"></p>
+      <button class="mute-button" id="mute-btn" type="button" aria-label="Matikan suara" aria-pressed="false">
+        <svg class="mute-icon-on" aria-hidden="true"><use href="#speaker-on"/></svg>
+        <svg class="mute-icon-off" aria-hidden="true"><use href="#speaker-off"/></svg>
+      </button>
       <div class="progress-dots" id="progress-dots" role="group" hidden></div>
       <svg class="header-wave" viewBox="0 0 390 26" preserveAspectRatio="none" aria-hidden="true"><use href="#wave"/></svg>
     </header>

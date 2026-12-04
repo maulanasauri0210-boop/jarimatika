@@ -2,6 +2,93 @@ const $ = selector => document.querySelector(selector);
 const all = (selector, root = document) => [...root.querySelectorAll(selector)];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+let audioContext;
+let userInteracted = false;
+let muted = false;
+try { muted = localStorage.getItem('jarimatika-muted') === 'true'; } catch {}
+
+function updateMuteButton() {
+  const button = $('#mute-btn');
+  if (!button) return;
+  button.setAttribute('aria-pressed', String(muted));
+  button.setAttribute('aria-label', muted ? 'Nyalakan suara' : 'Matikan suara');
+  button.classList.toggle('is-muted', muted);
+}
+
+function getAudioContext() {
+  if (!audioContext) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    audioContext = new AudioContextClass();
+  }
+  return audioContext;
+}
+
+function unlockAudio() {
+  userInteracted = true;
+  try {
+    const context = getAudioContext();
+    if (context?.state === 'suspended') context.resume().catch(() => {});
+  } catch {}
+}
+
+function tone(frequency, duration, start = 0, type = 'sine', volume = 0.045) {
+  if (muted || !userInteracted) return;
+  try {
+    const context = getAudioContext();
+    if (!context) return;
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    const when = context.currentTime + start;
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, when);
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.exponentialRampToValueAtTime(volume, when + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+    oscillator.connect(gain).connect(context.destination);
+    oscillator.start(when);
+    oscillator.stop(when + duration + 0.02);
+  } catch {}
+}
+
+function playClick() { tone(620, 0.08, 0, 'sine', 0.035); }
+function playCorrect() {
+  tone(523.25, 0.14, 0, 'sine', 0.045);
+  tone(659.25, 0.14, 0.09, 'sine', 0.045);
+  tone(783.99, 0.2, 0.18, 'sine', 0.05);
+}
+function playWrong() {
+  tone(294, 0.18, 0, 'sine', 0.028);
+  tone(247, 0.23, 0.12, 'sine', 0.024);
+}
+function playFanfare() {
+  [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => tone(frequency, 0.22, index * 0.1, 'sine', 0.05));
+}
+function playTimerTick() { tone(880, 0.045, 0, 'square', 0.02); }
+
+function speak(text) {
+  if (!userInteracted || muted || !('speechSynthesis' in window)) return;
+  try {
+    const voices = window.speechSynthesis.getVoices();
+    const voice = voices.find(item => item.lang?.toLowerCase() === 'id-id') || voices.find(item => item.lang?.toLowerCase().startsWith('id-'));
+    if (!voice) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'id-ID';
+    utterance.rate = 0.9;
+    utterance.voice = voice;
+    window.speechSynthesis.speak(utterance);
+  } catch {}
+}
+
+document.addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });
+document.addEventListener('keydown', event => {
+  if (event.key === 'Enter' || event.key === ' ') unlockAudio();
+}, { capture: true });
+document.addEventListener('click', event => {
+  if (event.target.closest('button')) playClick();
+}, { capture: true });
+
 const levels = [
   { label: 'Perkalian 6', description: '6 × 6 sampai 6 × 9', factors: [6] },
   { label: 'Perkalian 7', description: '7 × 6 sampai 7 × 9', factors: [7] },
@@ -283,12 +370,16 @@ function checkBentuk() {
   const correct = challenge.target === 12 ? left === 10 && right === 2 : right === challenge.target;
   const feedback = $('#bentuk-feedback');
   if (!correct) {
+    playWrong();
+    speak(randomItem(['Coba lagi yuk', 'Sedikit lagi, kamu pasti bisa!']));
     state.bentuk.firstTry[state.bentuk.index] = false;
     state.bentuk.wrongMasks[state.bentuk.index] = { left, right };
     feedback.className = 'feedback try';
     feedback.textContent = `Belum tepat. ${bentukHint(challenge)}`;
     return;
   }
+  playCorrect();
+  speak(randomItem(['Hebat!', 'Pintar sekali!', 'Kamu bisa!', 'Luar biasa!']));
   feedback.className = 'feedback good';
   feedback.textContent = challenge.explanation;
   if (state.bentuk.retry) state.bentuk.retryDone[state.bentuk.index] = true;
@@ -417,8 +508,10 @@ function stepBy(amount) {
 function checkQuiz() {
   const choice = $('[data-quiz][aria-pressed="true"]');
   if (choice?.dataset.quiz === '7') {
+    playCorrect();
     stepBy(1);
   } else {
+    playWrong();
     $('#quiz-feedback').textContent = choice ? 'Belum tepat. Coba lagi!' : 'Pilih jawaban dulu.';
   }
 }
@@ -473,13 +566,18 @@ function renderQuestion(kind, question, onCorrect) {
   buttons.forEach(button => button.addEventListener('click', () => {
     if (Number(button.dataset.answer) !== answer) {
       if (kind === 'game' && state.game) state.game.hadMistake = true;
+      playWrong();
+      speak(randomItem(['Coba lagi yuk', 'Sedikit lagi, kamu pasti bisa!']));
       feedback.className = 'feedback try';
       feedback.textContent = 'Belum tepat. Coba lagi sambil lihat jarimu.';
       return;
     }
     buttons.forEach(option => { option.disabled = true; });
+    playCorrect();
+    speak(randomItem(['Hebat!', 'Pintar sekali!', 'Kamu bisa!', 'Luar biasa!']));
     feedback.className = 'feedback good';
     const result = onCorrect();
+    if (kind === 'game' && state.game?.question === 10) playFanfare();
     feedback.textContent = `Benar, ${factor} × ${multiplier} = ${answer}. ${result.message}`;
     const next = document.createElement('button');
     next.className = 'primary next-question';
@@ -487,6 +585,7 @@ function renderQuestion(kind, question, onCorrect) {
     next.addEventListener('click', result.next);
     card.append(next);
   }));
+  if (kind === 'game') speak(`Soal ${factor} kali ${multiplier}. Berapa hasilnya?`);
 }
 
 function selectLevel(index) {
@@ -631,6 +730,15 @@ $('#back').addEventListener('click', () => {
   else go(state.screen === 'levels' ? state.returnFromLevels : 'home');
 });
 $('#reset-game').addEventListener('click', startGame);
+$('#mute-btn').addEventListener('click', () => {
+  muted = !muted;
+  try { localStorage.setItem('jarimatika-muted', String(muted)); } catch {}
+  if (muted && 'speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch {}
+  }
+  updateMuteButton();
+});
+updateMuteButton();
 
 $('#hero-art').innerHTML = heroArt();
 $('#home-title').parentElement.insertAdjacentHTML('beforeend', rays());

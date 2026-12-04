@@ -105,6 +105,9 @@ const state = {
   tutorial: 0,
   game: null,
   bentuk: null,
+  race: null,
+  raceInterval: 0,
+  tebak: null,
   timer: 0,
   practiceStarted: false
 };
@@ -408,6 +411,134 @@ function startBentuk() {
   renderBentuk();
 }
 
+function clearRaceTimer() {
+  if (state.raceInterval) {
+    clearInterval(state.raceInterval);
+    state.raceInterval = 0;
+  }
+}
+
+function raceQuestion() {
+  const question = questionFor(state.level);
+  state.race.question = question;
+  const content = $('#race-content');
+  content.innerHTML = `<div class="race-stats"><div class="race-time" id="race-time" aria-live="polite">${state.race.time}</div><div class="race-score"><span>Skor</span><strong>${state.race.score}</strong></div><div class="race-score"><span>Kombo</span><strong>x${state.race.combo}</strong></div></div>
+    <article class="race-question"><h2>${question.factor} × ${question.multiplier} = ?</h2><div class="answer-grid" role="group" aria-label="Pilihan jawaban">${answersFor(question.answer).map(value => `<button class="answer-button" data-race-answer="${value}">${value}</button>`).join('')}</div><p class="feedback" id="race-feedback" role="status"></p></article>`;
+  all('[data-race-answer]', content).forEach(button => button.addEventListener('click', () => answerRace(Number(button.dataset.raceAnswer))));
+}
+
+function updateRaceStats() {
+  const time = $('#race-time');
+  if (time) time.textContent = state.race.time;
+  const score = $('.race-score strong');
+  if (score) score.textContent = state.race.score;
+  const combo = all('.race-score strong')[1];
+  if (combo) combo.textContent = `x${state.race.combo}`;
+}
+
+function answerRace(value) {
+  if (!state.race || state.race.time <= 0) return;
+  const buttons = all('[data-race-answer]');
+  const feedback = $('#race-feedback');
+  if (value !== state.race.question.answer) {
+    state.race.combo = 0;
+    playWrong();
+    speak(randomItem(['Coba lagi yuk', 'Belum tepat, teruskan!']));
+    feedback.className = 'feedback try';
+    feedback.textContent = 'Belum tepat. Kombo kembali ke 0.';
+    updateRaceStats();
+    return;
+  }
+  buttons.forEach(button => { button.disabled = true; });
+  state.race.correct += 1;
+  state.race.combo += 1;
+  state.race.bestCombo = Math.max(state.race.bestCombo, state.race.combo);
+  state.race.score += 1;
+  let message = 'Hebat!';
+  if (state.race.combo % 3 === 0) {
+    state.race.stars += 1;
+    state.race.score += 2;
+    message = `Kombo x${state.race.combo}! Bintang bonus ⭐`;
+  } else if (state.race.combo > 1) {
+    message = `Kombo x${state.race.combo}!`;
+  }
+  playCorrect();
+  speak(randomItem(['Hebat!', 'Pintar sekali!', 'Kamu bisa!']));
+  feedback.className = 'feedback good';
+  feedback.textContent = message;
+  updateRaceStats();
+  window.setTimeout(() => { if (state.screen === 'race' && state.race.time > 0) raceQuestion(); }, 260);
+}
+
+function endRace() {
+  clearRaceTimer();
+  if (!state.race) return;
+  state.race.time = 0;
+  playFanfare();
+  $('#race-content').innerHTML = `<div class="result-card"><h2>Waktu habis!</h2><p>Skor ${state.race.score}</p><p>${state.race.correct} soal benar</p><p>Kombo terbaik x${state.race.bestCombo}</p><p>${state.race.stars} bintang ⭐</p><div class="tutorial-actions"><button class="primary" data-restart-race>Main lagi</button><button class="secondary" data-screen="home">Ke beranda</button></div></div>`;
+}
+
+function startRace() {
+  clearRaceTimer();
+  state.race = { time: 60, score: 0, correct: 0, combo: 0, bestCombo: 0, stars: 0, question: null };
+  raceQuestion();
+  state.raceInterval = window.setInterval(() => {
+    if (!state.race || state.race.time <= 0) return endRace();
+    state.race.time -= 1;
+    if (state.race.time <= 10 && state.race.time > 0) playTimerTick();
+    updateRaceStats();
+    if (state.race.time <= 0) endRace();
+  }, 1000);
+}
+
+function startTebak() {
+  state.tebak = { round: 1, stars: 0, answer: 0 };
+  renderTebak();
+}
+
+function renderTebak() {
+  const game = state.tebak;
+  if (game.round > 10) return renderTebakResult();
+  const answer = game.round <= 5 ? Math.floor(Math.random() * 10) + 1 : Math.floor(Math.random() * 10) + 11;
+  game.answer = answer;
+  const leftValue = answer > 10 ? 10 : 0;
+  const rightValue = answer > 10 ? answer - 10 : answer;
+  const choices = [answer];
+  while (choices.length < 4) {
+    const candidate = game.round <= 5 ? Math.floor(Math.random() * 10) + 1 : Math.floor(Math.random() * 10) + 11;
+    if (!choices.includes(candidate)) choices.push(candidate);
+  }
+  choices.sort(() => Math.random() - .5);
+  $('#tebak-content').innerHTML = `<p class="stage-label">Ronde ${game.round} dari 10</p><p class="tebak-prompt">Angka berapa yang ditunjukkan?</p><div class="tebak-hands ${answer > 10 ? 'two-hands' : ''}">${answer > 10 ? `<div><div id="tebak-left-hand"></div><p class="hand-count">Puluhan</p></div>` : ''}<div><div id="tebak-right-hand"></div><p class="hand-count">Satuan</p></div></div><div class="answer-grid tebak-options" role="group" aria-label="Pilihan angka">${choices.map(value => `<button class="answer-button" data-tebak-answer="${value}">${value}</button>`).join('')}</div><p class="feedback" id="tebak-feedback" role="status"></p>`;
+  if (answer > 10) mountHand($('#tebak-left-hand'), { mask: digitMask(leftValue), side: 'kiri', mirror: false, interactive: false });
+  mountHand($('#tebak-right-hand'), { mask: digitMask(rightValue), side: 'kanan', mirror: true, interactive: false });
+  all('[data-tebak-answer]').forEach(button => button.addEventListener('click', () => answerTebak(Number(button.dataset.tebakAnswer))));
+}
+
+function answerTebak(value) {
+  const feedback = $('#tebak-feedback');
+  const buttons = all('[data-tebak-answer]');
+  if (value !== state.tebak.answer) {
+    playWrong();
+    speak('Coba lagi yuk');
+    feedback.className = 'feedback try';
+    feedback.textContent = 'Belum tepat. Lihat jari-jari lagi.';
+    return;
+  }
+  buttons.forEach(button => { button.disabled = true; });
+  state.tebak.stars += 1;
+  playCorrect();
+  speak(randomItem(['Hebat!', 'Pintar sekali!', 'Kamu bisa!']));
+  feedback.className = 'feedback good';
+  feedback.textContent = 'Benar! ⭐';
+  window.setTimeout(() => { if (state.screen === 'tebak') { state.tebak.round += 1; renderTebak(); } }, 420);
+}
+
+function renderTebakResult() {
+  playFanfare();
+  $('#tebak-content').innerHTML = `<div class="result-card"><h2>Permainan selesai!</h2><p>Kamu benar ${state.tebak.stars} dari 10 ronde.</p><p class="tebak-stars">${'⭐'.repeat(state.tebak.stars)}${'☆'.repeat(10 - state.tebak.stars)}</p><div class="tutorial-actions"><button class="primary" data-restart-tebak>Main lagi</button><button class="secondary" data-screen="home">Ke beranda</button></div></div>`;
+}
+
 function handSlot(key, intro = false) {
   const slot = `<div id="${key}-hand"></div>`;
   return `${intro ? `<div class="intro-hand">${use('rays', 'rays')}${slot}</div>` : slot}
@@ -680,6 +811,7 @@ function renderParent() {
 
 function go(screen, moveFocus = true) {
   clearTimeout(state.timer);
+  if (state.screen === 'race' && screen !== 'race') clearRaceTimer();
   if (screen === 'levels') state.returnFromLevels = state.screen;
   state.screen = screen;
   all('.screen').forEach(section => { section.hidden = section.id !== screen; });
@@ -689,13 +821,15 @@ function go(screen, moveFocus = true) {
     renderTutorial(moveFocus);
     return;
   }
-  renderHeader({ home: '', basics: 'Latihan satuan & puluhan', levels: 'Pilih level', practice: 'Belajar perkalian', game: 'Bermain', bentuk: 'Bentuk Angka', parent: 'Untuk orang tua' }[screen]);
+  renderHeader({ home: '', basics: 'Latihan satuan & puluhan', levels: 'Pilih level', practice: 'Belajar perkalian', game: 'Bermain', bentuk: 'Bentuk Angka', race: 'Lomba Waktu', tebak: 'Tebak Jari', parent: 'Untuk orang tua' }[screen]);
   if (screen === 'levels') renderLevels();
   if (screen === 'basics') renderBasics();
   if (screen === 'practice') { state.practiceStarted = false; startPractice(); }
   if (screen === 'game') startGame();
   if (screen === 'parent') renderParent();
   if (screen === 'bentuk') startBentuk();
+  if (screen === 'race') startRace();
+  if (screen === 'tebak') startTebak();
   const heading = $(`#${screen} h1`);
   if (moveFocus && heading) {
     heading.tabIndex = -1;
@@ -723,6 +857,8 @@ document.addEventListener('click', event => {
     startPractice();
   }
   if (button.hasAttribute('data-restart-game')) startGame();
+  if (button.hasAttribute('data-restart-race')) startRace();
+  if (button.hasAttribute('data-restart-tebak')) startTebak();
 });
 
 $('#back').addEventListener('click', () => {

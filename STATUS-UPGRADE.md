@@ -21,3 +21,24 @@
 - `node --check app.js` lulus.
 - `git diff --check` lulus.
 - Tidak ada file audio, CDN, atau dependensi baru.
+
+## Status Upgrade Langkah 2 — Dua mini-game
+
+### Ditambahkan
+
+- Menu beranda sekarang memiliki **Lomba Waktu** (`data-screen="race"`) dan **Tebak Jari** (`data-screen="tebak"`).
+- Lomba Waktu menjalankan 60 detik soal perkalian dari faktor level aktif, skor berjalan, kombo, bintang bonus setiap tiga jawaban benar beruntun, detak 10 detik terakhir, dan ringkasan akhir. Timer dibersihkan saat waktu habis atau saat keluar layar.
+- Tebak Jari menjalankan 10 ronde. Ronde 1–5 memakai angka 1–10 dengan satu tangan, ronde 6–10 memakai angka 11–20 dengan dua tangan besar dari renderer tangan yang sudah ada. Jawaban benar memberi bintang dan layar akhir menyediakan Main lagi serta Ke beranda.
+- Kedua game memakai SFX dan suara bahasa Indonesia dari langkah 1.
+
+### Cara mengetes
+
+1. Buka beranda, klik **Lomba Waktu**. Pastikan timer mulai dari 60, soal perkalian dan skor tampil, jawaban benar menaikkan kombo, dan jawaban salah mereset kombo tanpa mengurangi skor.
+2. Tetap di Lomba Waktu sampai 10 detik terakhir untuk mendengar detak, atau klik kembali lalu masuk lagi untuk memastikan timer lama berhenti. Tunggu sampai 0 untuk melihat skor, soal benar, kombo terbaik, dan bintang, lalu uji **Main lagi** serta **Ke beranda**.
+3. Buka beranda, klik **Tebak Jari**. Pastikan ronde 1–5 menampilkan satu tangan besar dengan pilihan 1–10, lalu ronde 6–10 menampilkan dua tangan dengan pilihan 11–20. Uji jawaban salah, benar, bintang, dan tombol pada layar akhir.
+
+### Validasi
+
+- `node --check app.js` lulus.
+- `git diff --check` lulus.
+- Tidak ada file gambar/audio, CDN, atau dependensi baru.

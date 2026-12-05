@@ -1167,6 +1167,8 @@ function go(screen, moveFocus = true) {
   if (state.screen === 'race' && screen !== 'race') clearRaceTimer();
   if (screen === 'levels') state.returnFromLevels = state.screen;
   state.screen = screen;
+  updateNavActive(screen);
+  setMenuSheet(false);
   all('.screen').forEach(section => { section.hidden = section.id !== screen; });
   window.scrollTo(0, 0);
   if (screen === 'tutorial') {
@@ -1230,6 +1232,28 @@ document.addEventListener('click', event => {
   if (button.hasAttribute('data-restart-tebak')) startTebak();
   if (button.hasAttribute('data-restart-berhitung')) startBerhitung();
 });
+
+/* ===== Navbar pill + pop-up Semua menu (disetujui Sopian 5 Des 2026) ===== */
+const NAV_TAB_FOR_SCREEN = { home: 'home', tutorial: 'practice', basics: 'practice', levels: 'practice', practice: 'practice', bentuk: 'practice', berhitung: 'practice', game: 'game', race: 'game', tebak: 'game', koleksi: 'koleksi' };
+function updateNavActive(screen) {
+  const tab = NAV_TAB_FOR_SCREEN[screen];
+  if (!tab) return; // layar Orang Tua: biarkan tab sebelumnya tetap aktif
+  all('.nav-item').forEach(item => {
+    const active = item.dataset.screen === tab;
+    item.classList.toggle('active', active);
+    if (active) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  });
+}
+function setMenuSheet(open) {
+  const sheet = $('#menu-sheet');
+  const backdrop = $('#sheet-backdrop');
+  if (!sheet || !backdrop) return;
+  sheet.hidden = !open;
+  backdrop.hidden = !open;
+}
+$('#nav-center').addEventListener('click', () => setMenuSheet($('#menu-sheet').hidden));
+$('#sheet-backdrop').addEventListener('click', () => setMenuSheet(false));
 
 $('#back').addEventListener('click', () => {
   if (state.screen === 'tutorial' && state.tutorial > 0) stepBy(-1);

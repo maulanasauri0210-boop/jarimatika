@@ -42,3 +42,25 @@
 - `node --check app.js` lulus.
 - `git diff --check` lulus.
 - Tidak ada file gambar/audio, CDN, atau dependensi baru.
+
+## Status Upgrade Langkah 3 — Mode Berhitung
+
+### Ditambahkan
+
+- Menu beranda memiliki tombol **Berhitung** (`data-screen="berhitung"`).
+- Mode ini menjalankan 10 soal tambah dan kurang dengan hasil 1–20, empat pilihan jawaban besar, dan visual satu atau dua tangan dari renderer jari yang sudah ada.
+- Jawaban benar memberi bintang, jawaban salah memberi bunyi dan kesempatan mencoba lagi, lalu layar akhir menampilkan jumlah bintang dan pujian. Soal, pujian, dan hasil akhir dibacakan dengan suara Indonesia dari langkah 1.
+- Pengurangan memakai hasil minimum 1 agar anak usia 5 tahun berlatih operasi yang menghasilkan bilangan positif dan tidak perlu menafsirkan hasil kosong atau nol pada tahap awal.
+
+### Cara mengetes
+
+1. Buka beranda lalu klik **Berhitung**.
+2. Pastikan soal menampilkan tanda tambah atau kurang, visual jari besar untuk kedua bilangan, dan empat pilihan jawaban.
+3. Klik jawaban salah untuk menguji bunyi salah dan pesan coba lagi. Klik jawaban benar untuk menguji bunyi benar, bintang, suara pujian, dan perpindahan soal.
+4. Selesaikan 10 soal untuk melihat bintang penuh atau kosong, pujian, tombol **Main lagi**, dan tombol **Ke beranda**. Uji juga tombol mute.
+
+### Validasi
+
+- `node --check app.js` lulus.
+- `git diff --check` lulus.
+- Tidak ada file gambar/audio, CDN, atau dependensi baru.

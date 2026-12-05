@@ -108,6 +108,7 @@ const state = {
   race: null,
   raceInterval: 0,
   tebak: null,
+  berhitung: null,
   timer: 0,
   practiceStarted: false
 };
@@ -539,6 +540,92 @@ function renderTebakResult() {
   $('#tebak-content').innerHTML = `<div class="result-card"><h2>Permainan selesai!</h2><p>Kamu benar ${state.tebak.stars} dari 10 ronde.</p><p class="tebak-stars">${'⭐'.repeat(state.tebak.stars)}${'☆'.repeat(10 - state.tebak.stars)}</p><div class="tutorial-actions"><button class="primary" data-restart-tebak>Main lagi</button><button class="secondary" data-screen="home">Ke beranda</button></div></div>`;
 }
 
+function calculationQuestion() {
+  const operation = Math.random() < 0.5 ? '+' : '-';
+  if (operation === '+') {
+    const first = Math.floor(Math.random() * 10) + 1;
+    const second = Math.floor(Math.random() * (20 - first)) + 1;
+    return { first, second, operation, answer: first + second };
+  }
+  const first = Math.floor(Math.random() * 19) + 2;
+  const second = Math.floor(Math.random() * (first - 1)) + 1;
+  return { first, second, operation, answer: first - second };
+}
+
+function calculationAnswers(answer) {
+  const options = [answer];
+  const offsets = [-3, -2, -1, 1, 2, 3].sort(() => Math.random() - 0.5);
+  offsets.forEach(offset => {
+    const value = answer + offset;
+    if (value >= 1 && value <= 20 && !options.includes(value) && options.length < 4) options.push(value);
+  });
+  for (let value = 1; options.length < 4; value += 1) {
+    if (!options.includes(value)) options.push(value);
+  }
+  return options.sort(() => Math.random() - 0.5);
+}
+
+function renderCalculationHands(value, key) {
+  const left = value > 10 ? 10 : 0;
+  const right = value > 10 ? value - 10 : value;
+  return `<div class="calculation-hands ${value > 10 ? 'two-hands' : ''}">${value > 10 ? `<div><div id="${key}-left"></div><p class="hand-count">10</p></div>` : ''}<div><div id="${key}-right"></div><p class="hand-count">${value > 10 ? right : value}</p></div></div>`;
+}
+
+function mountCalculationHands(value, key) {
+  if (value > 10) mountHand($(`#${key}-left`), { mask: digitMask(1), side: 'kiri', mirror: false, interactive: false, onChange: () => {} });
+  mountHand($(`#${key}-right`), { mask: digitMask(value > 10 ? value - 10 : value), side: 'kanan', mirror: true, interactive: false, onChange: () => {} });
+}
+
+function startBerhitung() {
+  state.berhitung = { round: 1, stars: 0, question: null };
+  renderBerhitung();
+}
+
+function renderBerhitung() {
+  const game = state.berhitung;
+  if (game.round > 10) return renderBerhitungResult();
+  const question = calculationQuestion();
+  game.question = question;
+  const { first, second, operation, answer } = question;
+  $('#berhitung-content').innerHTML = `<p class="stage-label">Soal ${game.round} dari 10</p><div class="calculation-formula"><span>${first}</span><strong>${operation}</strong><span>${second}</span><strong>= ?</strong></div><div class="calculation-visuals"><div><p class="visual-label">${first}</p>${renderCalculationHands(first, 'calculation-first')}</div><div class="calculation-sign" aria-hidden="true">${operation}</div><div><p class="visual-label">${second}</p>${renderCalculationHands(second, 'calculation-second')}</div></div><div class="answer-grid calculation-options" role="group" aria-label="Pilihan jawaban">${calculationAnswers(answer).map(value => `<button class="answer-button" data-calculation-answer="${value}">${value}</button>`).join('')}</div><p class="feedback" id="berhitung-feedback" role="status"></p>`;
+  mountCalculationHands(first, 'calculation-first');
+  mountCalculationHands(second, 'calculation-second');
+  all('[data-calculation-answer]').forEach(button => button.addEventListener('click', () => answerBerhitung(Number(button.dataset.calculationAnswer))));
+  speak(`Soal ${first} ${operation === '+' ? 'tambah' : 'kurang'} ${second}. Berapa hasilnya?`);
+}
+
+function answerBerhitung(value) {
+  const game = state.berhitung;
+  if (!game?.question) return;
+  const feedback = $('#berhitung-feedback');
+  if (value !== game.question.answer) {
+    playWrong();
+    speak('Coba lagi yuk');
+    feedback.className = 'feedback try';
+    feedback.textContent = 'Belum tepat. Lihat jari-jari lagi.';
+    return;
+  }
+  all('[data-calculation-answer]').forEach(button => { button.disabled = true; });
+  game.stars += 1;
+  playCorrect();
+  speak(randomItem(['Hebat!', 'Pintar sekali!', 'Kamu bisa!']));
+  feedback.className = 'feedback good';
+  feedback.textContent = `Benar! ${game.question.first} ${game.question.operation} ${game.question.second} = ${game.question.answer}. ⭐`;
+  window.setTimeout(() => {
+    if (state.screen !== 'berhitung') return;
+    game.round += 1;
+    renderBerhitung();
+  }, 420);
+}
+
+function renderBerhitungResult() {
+  playFanfare();
+  const stars = state.berhitung.stars;
+  const praise = stars === 10 ? 'Luar biasa!' : stars >= 7 ? 'Hebat sekali!' : 'Terus berlatih, kamu pasti bisa!';
+  $('#berhitung-content').innerHTML = `<div class="result-card"><h2>${praise}</h2><p>Kamu mendapat ${stars} dari 10 bintang.</p><p class="tebak-stars">${'⭐'.repeat(stars)}${'☆'.repeat(10 - stars)}</p><div class="tutorial-actions"><button class="primary" data-restart-berhitung>Main lagi</button><button class="secondary" data-screen="home">Ke beranda</button></div></div>`;
+  speak(`${praise} Kamu mendapat ${stars} bintang.`);
+}
+
 function handSlot(key, intro = false) {
   const slot = `<div id="${key}-hand"></div>`;
   return `${intro ? `<div class="intro-hand">${use('rays', 'rays')}${slot}</div>` : slot}
@@ -821,7 +908,7 @@ function go(screen, moveFocus = true) {
     renderTutorial(moveFocus);
     return;
   }
-  renderHeader({ home: '', basics: 'Latihan satuan & puluhan', levels: 'Pilih level', practice: 'Belajar perkalian', game: 'Bermain', bentuk: 'Bentuk Angka', race: 'Lomba Waktu', tebak: 'Tebak Jari', parent: 'Untuk orang tua' }[screen]);
+  renderHeader({ home: '', basics: 'Latihan satuan & puluhan', levels: 'Pilih level', practice: 'Belajar perkalian', game: 'Bermain', bentuk: 'Bentuk Angka', race: 'Lomba Waktu', tebak: 'Tebak Jari', berhitung: 'Berhitung', parent: 'Untuk orang tua' }[screen]);
   if (screen === 'levels') renderLevels();
   if (screen === 'basics') renderBasics();
   if (screen === 'practice') { state.practiceStarted = false; startPractice(); }
@@ -830,6 +917,7 @@ function go(screen, moveFocus = true) {
   if (screen === 'bentuk') startBentuk();
   if (screen === 'race') startRace();
   if (screen === 'tebak') startTebak();
+  if (screen === 'berhitung') startBerhitung();
   const heading = $(`#${screen} h1`);
   if (moveFocus && heading) {
     heading.tabIndex = -1;
@@ -859,6 +947,7 @@ document.addEventListener('click', event => {
   if (button.hasAttribute('data-restart-game')) startGame();
   if (button.hasAttribute('data-restart-race')) startRace();
   if (button.hasAttribute('data-restart-tebak')) startTebak();
+  if (button.hasAttribute('data-restart-berhitung')) startBerhitung();
 });
 
 $('#back').addEventListener('click', () => {

@@ -665,8 +665,8 @@ function renderTebak() {
   }
   choices.sort(() => Math.random() - .5);
   $('#tebak-content').innerHTML = `<p class="stage-label">Ronde ${game.round} dari 10</p><p class="tebak-prompt">Angka berapa yang ditunjukkan?</p><div class="tebak-hands ${answer > 10 ? 'two-hands' : ''}">${answer > 10 ? `<div><div id="tebak-left-hand"></div><p class="hand-count">Puluhan</p></div>` : ''}<div><div id="tebak-right-hand"></div><p class="hand-count">Satuan</p></div></div><div class="answer-grid tebak-options" role="group" aria-label="Pilihan angka">${choices.map(value => `<button class="answer-button" data-tebak-answer="${value}">${value}</button>`).join('')}</div><p class="mascot-reaction" role="status" aria-live="polite"></p><p class="feedback" id="tebak-feedback" role="status"></p>`;
-  if (answer > 10) mountHand($('#tebak-left-hand'), { mask: digitMask(leftValue), side: 'kiri', mirror: false, interactive: false });
-  mountHand($('#tebak-right-hand'), { mask: digitMask(rightValue), side: 'kanan', mirror: true, interactive: false });
+  if (answer > 10) mountHand($('#tebak-left-hand'), { mask: digitMask(leftValue), side: 'kiri', mirror: false, interactive: false, onChange: () => {} });
+  mountHand($('#tebak-right-hand'), { mask: digitMask(rightValue), side: 'kanan', mirror: true, interactive: false, onChange: () => {} });
   all('[data-tebak-answer]').forEach(button => button.addEventListener('click', () => answerTebak(Number(button.dataset.tebakAnswer))));
 }
 

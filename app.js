@@ -5,6 +5,56 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let audioContext;
 let userInteracted = false;
 let muted = false;
+const defaultProfiles = [{ id: 'kakak', name: 'Kakak' }, { id: 'adik', name: 'Adik' }];
+
+function readProfiles() {
+  try {
+    const profiles = JSON.parse(localStorage.getItem('jarimatika-profiles'));
+    if (Array.isArray(profiles) && profiles.length) {
+      const validProfiles = profiles.filter(profile => profile?.id && profile?.name).map(profile => ({ id: String(profile.id), name: String(profile.name) }));
+      if (validProfiles.length) return validProfiles;
+    }
+  } catch {}
+  localStorage.setItem('jarimatika-profiles', JSON.stringify(defaultProfiles));
+  return defaultProfiles.map(profile => ({ ...profile }));
+}
+
+function getActiveProfile() {
+  const profiles = readProfiles();
+  let activeId = null;
+  try { activeId = localStorage.getItem('jarimatika-active-profile'); } catch {}
+  const active = profiles.find(profile => profile.id === activeId) || profiles[0];
+  try { localStorage.setItem('jarimatika-active-profile', active.id); } catch {}
+  return active;
+}
+
+function getProfileKey(key) {
+  const suffix = String(key).replace(/^jarimatika-/, '');
+  return `jarimatika-${getActiveProfile().id}-${suffix}`;
+}
+
+function migrateProfiles() {
+  let migrated = false;
+  try { migrated = localStorage.getItem('jarimatika-migrated-profiles') === 'true'; } catch {}
+  const profiles = readProfiles();
+  if (!migrated) {
+    ['stars', 'unlocked', 'level', 'last-session'].forEach(suffix => {
+      const oldKey = `jarimatika-${suffix}`;
+      const newKey = `jarimatika-kakak-${suffix}`;
+      try {
+        const oldValue = localStorage.getItem(oldKey);
+        if (oldValue !== null && localStorage.getItem(newKey) === null) localStorage.setItem(newKey, oldValue);
+        if (oldValue !== null) localStorage.removeItem(oldKey);
+      } catch {}
+    });
+    try {
+      if (!localStorage.getItem('jarimatika-active-profile')) localStorage.setItem('jarimatika-active-profile', profiles[0].id);
+      localStorage.setItem('jarimatika-migrated-profiles', 'true');
+    } catch {}
+  }
+}
+
+migrateProfiles();
 try { muted = localStorage.getItem('jarimatika-muted') === 'true'; } catch {}
 
 function updateMuteButton() {
@@ -96,7 +146,7 @@ const levels = [
   { label: 'Perkalian 10 + campuran', description: '10 dan campuran 6–10', factors: [10, 6, 7, 8, 9] }
 ];
 
-const storedLevel = key => Math.min(3, Math.max(0, parseInt(localStorage.getItem(key), 10) || 0));
+const storedLevel = key => Math.min(3, Math.max(0, parseInt(localStorage.getItem(getProfileKey(key)), 10) || 0));
 const state = {
   unlocked: Math.max(storedLevel('jarimatika-unlocked'), storedLevel('jarimatika-level')),
   level: storedLevel('jarimatika-level'),
@@ -808,7 +858,7 @@ function renderQuestion(kind, question, onCorrect) {
 
 function selectLevel(index) {
   state.level = index;
-  localStorage.setItem('jarimatika-level', String(index));
+  localStorage.setItem(getProfileKey('jarimatika-level'), String(index));
 }
 
 function startPractice() {
@@ -820,7 +870,7 @@ function startPractice() {
   renderQuestion('practice', questionFor(state.level), () => {
     if (state.level === state.unlocked && state.unlocked < 3) {
       state.unlocked += 1;
-      localStorage.setItem('jarimatika-unlocked', String(state.unlocked));
+      localStorage.setItem(getProfileKey('jarimatika-unlocked'), String(state.unlocked));
       selectLevel(state.unlocked);
     }
     return { message: 'Benar! Hebat, jarimu sudah menemukan polanya ⭐', next: startPractice };
@@ -867,10 +917,10 @@ function renderGame() {
     renderGameStats();
     if (game.question === 10) {
       if (game.scored) {
-        const record = Number(localStorage.getItem('jarimatika-stars')) || 0;
-        localStorage.setItem('jarimatika-stars', String(Math.max(record, game.stars)));
+        const record = Number(localStorage.getItem(getProfileKey('jarimatika-stars'))) || 0;
+        localStorage.setItem(getProfileKey('jarimatika-stars'), String(Math.max(record, game.stars)));
       }
-      localStorage.setItem('jarimatika-last-session', JSON.stringify({ completed: game.completed, firstTry: game.firstTry, needsReview: 10 - game.firstTry, scored: game.scored }));
+      localStorage.setItem(getProfileKey('jarimatika-last-session'), JSON.stringify({ completed: game.completed, firstTry: game.firstTry, needsReview: 10 - game.firstTry, scored: game.scored }));
       return { message: game.scored ? `Selesai! Kamu dapat ${game.stars} bintang ⭐` : 'Selesai! Kamu menjawab 10 soal.', last: true, next: () => renderGameResult() };
     }
     const next = () => {
@@ -890,10 +940,37 @@ function renderGameResult() {
 }
 
 function renderParent() {
-  const stars = Number(localStorage.getItem('jarimatika-stars')) || 0;
+  const profile = getActiveProfile();
+  const stars = Number(localStorage.getItem(getProfileKey('jarimatika-stars'))) || 0;
   let session = {};
-  try { session = JSON.parse(localStorage.getItem('jarimatika-last-session')) || {}; } catch {}
-  $('#parent-summary').innerHTML = `<strong>${stars} ⭐</strong><p>Rekor bintang di perangkat ini</p><p>Soal selesai: ${session.completed || 0}</p><p>Benar percobaan pertama: ${session.firstTry || 0}</p><p>Materi perlu diulang: ${session.needsReview || 0}</p><p>Level terbuka: ${state.unlocked + 1} dari 4</p>`;
+  try { session = JSON.parse(localStorage.getItem(getProfileKey('jarimatika-last-session'))) || {}; } catch {}
+  $('#parent-summary').innerHTML = `<strong>${stars} ⭐</strong><p>Profil ${profile.name}</p><p>Rekor bintang di perangkat ini</p><p>Soal selesai: ${session.completed || 0}</p><p>Benar percobaan pertama: ${session.firstTry || 0}</p><p>Materi perlu diulang: ${session.needsReview || 0}</p><p>Level terbuka: ${state.unlocked + 1} dari 4</p>`;
+  $('#profile-names').innerHTML = readProfiles().map(item => `<label>${item.id === profile.id ? 'Nama profil aktif' : 'Nama profil'}<input type="text" maxlength="24" value="${item.name.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" data-profile-name="${item.id}"></label>`).join('');
+  all('[data-profile-name]', $('#profile-names')).forEach(input => input.addEventListener('change', () => renameProfile(input.dataset.profileName, input.value)));
+}
+
+function renderProfiles() {
+  const active = getActiveProfile();
+  const stars = Number(localStorage.getItem(getProfileKey('jarimatika-stars'))) || 0;
+  $('#active-profile-summary').innerHTML = `<strong>${active.name}</strong><span>${stars} ⭐</span>`;
+  $('#profile-buttons').innerHTML = readProfiles().map(profile => `<button class="profile-button ${profile.id === active.id ? 'active' : ''}" type="button" data-profile-id="${profile.id}" aria-pressed="${profile.id === active.id}">${profile.name}</button>`).join('');
+}
+
+function switchProfile(id) {
+  if (!readProfiles().some(profile => profile.id === id)) return;
+  localStorage.setItem('jarimatika-active-profile', id);
+  state.unlocked = storedLevel('jarimatika-unlocked');
+  state.level = storedLevel('jarimatika-level');
+  renderProfiles();
+}
+
+function renameProfile(id, name) {
+  const trimmed = String(name || '').trim();
+  if (!trimmed) return renderParent();
+  const profiles = readProfiles().map(profile => profile.id === id ? { ...profile, name: trimmed } : profile);
+  localStorage.setItem('jarimatika-profiles', JSON.stringify(profiles));
+  renderProfiles();
+  renderParent();
 }
 
 function go(screen, moveFocus = true) {
@@ -918,6 +995,7 @@ function go(screen, moveFocus = true) {
   if (screen === 'race') startRace();
   if (screen === 'tebak') startTebak();
   if (screen === 'berhitung') startBerhitung();
+  if (screen === 'home') renderProfiles();
   const heading = $(`#${screen} h1`);
   if (moveFocus && heading) {
     heading.tabIndex = -1;
@@ -929,6 +1007,10 @@ document.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button || button.disabled) return;
   const { screen, level, quiz } = button.dataset;
+  if (button.dataset.profileId) {
+    switchProfile(button.dataset.profileId);
+    return;
+  }
   if (screen) go(screen);
   if (level !== undefined) {
     selectLevel(Number(level));

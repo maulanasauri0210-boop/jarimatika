@@ -43,6 +43,29 @@
 - `git diff --check` lulus.
 - Tidak ada file gambar/audio, CDN, atau dependensi baru.
 
+## Status Upgrade Langkah 4 — Profil per anak
+
+### Ditambahkan
+
+- Dua profil bawaan, **Kakak** dan **Adik**, dengan tombol kecil di beranda. Profil aktif menampilkan nama dan rekor bintangnya.
+- Progres level, level terbuka, rekor bintang, dan sesi terakhir memakai namespace profil melalui `getProfileKey()` dan `getActiveProfile()`.
+- Migrasi satu kali dari key progres lama ke profil `kakak`, dengan penanda `jarimatika-migrated-profiles`.
+- Fungsi `renameProfile(id, nama)` serta input nama profil pada layar orang tua.
+
+### Cara mengetes
+
+1. Buka beranda dan pastikan **Kakak** aktif dengan jumlah bintang di sebelah namanya.
+2. Klik tombol **Adik**. Nama aktif dan bintang berubah tanpa menghapus progres Kakak.
+3. Masuk ke **Belajar perkalian**, pilih level atau selesaikan soal, kembali ke beranda, lalu ganti profil dan pastikan level/progresnya terpisah.
+4. Buka **Untuk orang tua**, ubah nama salah satu profil, tekan Enter atau pindah fokus, lalu kembali ke beranda untuk melihat nama baru.
+5. Untuk menguji migrasi, hapus `jarimatika-migrated-profiles`, isi key lama `jarimatika-stars` atau `jarimatika-level`, muat ulang, dan pastikan nilainya muncul pada Kakak lalu key lama dihapus.
+
+### Validasi
+
+- `node --check app.js` lulus.
+- `git diff --check` lulus.
+- Tidak ada file gambar/audio, CDN, atau dependensi baru.
+
 ## Status Upgrade Langkah 3 — Mode Berhitung
 
 ### Ditambahkan

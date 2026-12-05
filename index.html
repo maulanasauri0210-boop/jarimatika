@@ -96,6 +96,7 @@
         <button class="secondary" data-screen="race">Lomba Waktu</button>
         <button class="secondary" data-screen="tebak">Tebak Jari</button>
         <button class="secondary" data-screen="berhitung">Berhitung</button>
+        <button class="secondary" data-screen="koleksi">Koleksiku</button>
         <button class="parent-link" data-screen="parent">Untuk orang tua</button>
       </nav>
     </section>
@@ -147,6 +148,13 @@
       <div id="berhitung-content"></div>
     </section>
 
+    <section id="koleksi" class="screen activity koleksi-screen" aria-labelledby="koleksi-title" hidden>
+      <h1 id="koleksi-title">Koleksiku</h1>
+      <p>Kumpulkan lencana dari perjalanan belajarmu.</p>
+      <div id="badge-grid" class="badge-grid"></div>
+      <button class="secondary" data-screen="home">Ke beranda</button>
+    </section>
+
     <section id="parent" class="screen activity" aria-labelledby="parent-title" hidden>
       <h1 id="parent-title">Perjalanan belajar</h1>
       <p>Skor tersimpan di perangkat ini saja. Tidak ada akun dan tidak ada data yang dikirim.</p>
@@ -157,5 +165,6 @@
 
     <svg class="footer-leaves" viewBox="0 0 390 45" preserveAspectRatio="none" aria-hidden="true"><use href="#leaves"/></svg>
   </main>
+  <div id="badge-banner" class="badge-banner" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

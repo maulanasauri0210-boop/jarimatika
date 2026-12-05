@@ -87,3 +87,27 @@
 - `node --check app.js` lulus.
 - `git diff --check` lulus.
 - Tidak ada file gambar/audio, CDN, atau dependensi baru.
+
+## Status Upgrade Langkah 5 — Lencana / Stiker (Koleksiku)
+
+### Ditambahkan
+
+- Menu beranda **Koleksiku** dan layar grid lima lencana per profil. Lencana yang didapat berwarna, sedangkan lencana terkunci berwarna abu-abu dengan syaratnya.
+- Penyimpanan lencana, tanggal bermain, dan level perkalian selesai memakai namespace profil langkah 4.
+- Banner `Lencana baru: <nama>!` saat lencana baru didapat.
+- Pelacakan streak jawaban benar, jumlah jawaban salah pada Bermain, empat level selesai, tanggal bermain, dan bintang dari game-game yang selesai.
+
+### Cara mengetes
+
+1. **Bintang Pertama** — pilih **Bermain**, jawab satu soal dengan benar, selesaikan 10 soal, lalu buka **Koleksiku**.
+2. **10 Benar Beruntun** — pilih **Bermain**, jawab semua 10 soal benar tanpa salah, lalu buka **Koleksiku**.
+3. **Master Perkalian** — pilih **Bermain**, jawab semua 10 soal benar tanpa pernah memilih jawaban salah, lalu buka **Koleksiku**.
+4. **Rajin 3 Hari** — mulai salah satu permainan pada tiga tanggal kalender berbeda pada profil yang sama, lalu buka **Koleksiku**.
+5. **Penakluk Level** — buka **Belajar perkalian**, selesaikan satu soal pada Level 1, lanjutkan sampai Level 4, lalu buka **Koleksiku**.
+6. Ganti profil dari beranda dan pastikan lencana, tanggal, serta level selesai setiap profil terpisah. Muat ulang aplikasi untuk menguji pemeriksaan lencana saat dibuka.
+
+### Validasi
+
+- `node --check app.js` lulus.
+- `git diff --check` lulus.
+- Tidak ada file gambar/audio, CDN, atau dependensi baru.

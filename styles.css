@@ -337,6 +337,16 @@ svg { display: block; }
 .toggle-row { min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 7px; font-weight: 800; }
 .toggle-row input { width: 21px; height: 21px; accent-color: var(--green); }
 
+.koleksi-screen { gap: 12px; }
+.badge-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.badge-card { display: grid; gap: 5px; min-width: 0; padding: 14px 10px; border: 2px solid #d0c8ae; border-radius: 24px; background: #eee9dc; text-align: center; }
+.badge-card.earned { border-color: #e49a22; background: linear-gradient(#fff0b4, #ffe294); color: #633000; }
+.badge-icon { font-size: 2.35rem; line-height: 1; }
+.badge-card h2 { font-size: 1.05rem; line-height: 1.05; font-weight: 1000; }
+.badge-card p { font-size: .82rem; line-height: 1.18; font-weight: 800; }
+.badge-card.locked { color: #68675d; }
+.badge-banner { position: fixed; z-index: 10; top: max(12px, env(safe-area-inset-top)); left: 50%; width: min(calc(100% - 30px), 430px); transform: translateX(-50%); padding: 12px 18px; border: 3px solid #e89a11; border-radius: 24px; background: #fff1b5; color: #653300; box-shadow: 0 5px 18px #39240833; font-weight: 1000; text-align: center; }
+
 .bentuk-screen { gap: 10px; }
 .bentuk-screen > div { display: grid; gap: 10px; }
 .bentuk-progress { display: flex; justify-content: center; gap: 12px; }

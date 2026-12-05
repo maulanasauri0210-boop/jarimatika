@@ -111,3 +111,25 @@
 - `node --check app.js` lulus.
 - `git diff --check` lulus.
 - Tidak ada file gambar/audio, CDN, atau dependensi baru.
+
+## Status Upgrade Langkah 6 — Reaksi maskot dan confetti
+
+### Ditambahkan
+
+- Area reaksi maskot `.mascot-reaction` pada Bermain, Lomba Waktu, Tebak Jari, Berhitung, Bentuk Angka, dan latihan perkalian. Jawaban benar menampilkan pujian acak dengan emoji ceria, sedangkan jawaban salah menampilkan penyemangat lembut. `speak()` tetap dipanggil pada alur jawaban yang sudah ada.
+- Confetti CSS murni sebanyak 40 potong dibuat di DOM dan dihapus otomatis setelah animasi. Confetti muncul saat permainan selesai, lencana baru didapat, latihan membuka level baru, dan ringkasan Bentuk Angka selesai.
+- Tidak ada gambar, audio, CDN, atau dependensi baru.
+
+### Cara mengetes
+
+1. Buka **Bermain**, **Lomba Waktu**, **Tebak Jari**, **Berhitung**, **Bentuk Angka**, dan **Belajar perkalian**. Pada tiap mode, klik satu jawaban salah lalu jawaban benar. Pastikan area reaksi menampilkan pesan penyemangat atau pujian beremoji dan suara mengikuti pengaturan mute.
+2. Selesaikan **Bermain** sampai 10 soal, atau selesaikan salah satu mini-game sampai layar hasil. Pastikan sekitar 40 potong confetti jatuh lalu hilang otomatis.
+3. Dapatkan lencana baru dari kondisi yang sesuai dan buka **Koleksiku**. Pastikan banner lencana dan confetti tampil.
+4. Di **Belajar perkalian**, selesaikan soal pada level terbuka terakhir. Pastikan level berikutnya terbuka dan confetti tampil.
+5. Uji lebar layar 360px dan 390px. Pastikan tidak ada scroll horizontal.
+
+### Validasi
+
+- `node --check app.js` lulus.
+- `git diff --check` lulus.
+- Tidak ada file gambar/audio, CDN, atau dependensi baru.

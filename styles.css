@@ -290,6 +290,21 @@ svg { display: block; }
 .feedback:empty { display: none; }
 .feedback.try { color: #8c360d; }
 .feedback.good { color: #075a29; }
+.mascot-reaction {
+  min-height: 2.35rem;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 18px;
+  color: #07562e;
+  background: #fff4bf;
+  font-size: clamp(1.15rem, 5.7vw, 1.55rem);
+  font-weight: 1000;
+  line-height: 1.15;
+  text-align: center;
+}
+.mascot-reaction:empty { visibility: hidden; }
+.mascot-reaction.try { color: #8c360d; background: #fff0d2; }
+.mascot-reaction.good { color: #075a29; background: #d9efb7; }
 .trophy-art { min-height: 130px; max-height: 180px; }
 .trophy-art .trophy { width: 58%; height: 100%; max-height: 172px; }
 .finish .instruction { min-height: 90px; }
@@ -346,6 +361,26 @@ svg { display: block; }
 .badge-card p { font-size: .82rem; line-height: 1.18; font-weight: 800; }
 .badge-card.locked { color: #68675d; }
 .badge-banner { position: fixed; z-index: 10; top: max(12px, env(safe-area-inset-top)); left: 50%; width: min(calc(100% - 30px), 430px); transform: translateX(-50%); padding: 12px 18px; border: 3px solid #e89a11; border-radius: 24px; background: #fff1b5; color: #653300; box-shadow: 0 5px 18px #39240833; font-weight: 1000; text-align: center; }
+.confetti-layer { position: fixed; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; }
+.confetti-piece {
+  position: absolute;
+  top: -14px;
+  left: var(--confetti-x);
+  width: 9px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--confetti-color);
+  opacity: 0;
+  transform: rotate(var(--confetti-rotate));
+  animation: confetti-fall var(--confetti-duration) cubic-bezier(.2,.7,.35,1) var(--confetti-delay) forwards;
+}
+@keyframes confetti-fall {
+  0% { opacity: 1; transform: translate3d(0, -10px, 0) rotate(0deg); }
+  100% { opacity: 0; transform: translate3d(12px, 105vh, 0) rotate(720deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti-piece { animation-duration: 500ms; }
+}
 
 .bentuk-screen { gap: 10px; }
 .bentuk-screen > div { display: grid; gap: 10px; }

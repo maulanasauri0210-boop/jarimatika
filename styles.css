@@ -345,10 +345,22 @@ svg { display: block; }
 .question-card .answer-button { min-width: 0; min-height: 49px; font-size: clamp(1.3rem, 7.7vw, 2.15rem); border-radius: 17px; border-width: 3px; }
 .game-stats { display: flex; justify-content: center; gap: 12px; }
 .game-stats span, .parent-summary { padding: 8px 17px; border-radius: 22px; background: #e1efc5; font-weight: 900; }
-.parent-summary strong { font-size: 2.3rem; }
-.profile-names { display: grid; gap: 8px; width: 100%; }
+.parent-summary { display: grid; gap: 10px; width: 100%; padding: 0; background: transparent; }
+.parent-profile-card { display: grid; gap: 9px; padding: 14px; border-radius: 24px; background: #e1efc5; text-align: left; }
+.parent-profile-card h2 { color: var(--green); font-size: 1.45rem; font-weight: 1000; }
+.parent-profile-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.parent-profile-stats p { display: grid; gap: 2px; min-width: 0; padding: 8px 9px; border-radius: 15px; background: #f8f2d9; }
+.parent-profile-stats strong { color: #a94b00; font-size: 1.35rem; line-height: 1; }
+.parent-profile-stats span, .parent-badges span { font-size: .8rem; font-weight: 800; line-height: 1.15; }
+.parent-badges { display: grid; gap: 3px; margin: 0; }
+.parent-badges strong { color: var(--green); }
+.profile-names { display: grid; gap: 10px; width: 100%; }
+.profile-name-row { display: grid; gap: 6px; padding: 12px; border: 2px solid #d0c8ae; border-radius: 20px; background: #fff8e5; }
 .profile-names label { display: grid; gap: 4px; text-align: left; color: var(--green); font-weight: 900; }
+.profile-name-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
 .profile-names input { width: 100%; min-height: 44px; padding: 7px 12px; border: 2px solid #a8cc86; border-radius: 16px; background: #fffdf4; color: #173c26; font: inherit; font-weight: 800; }
+.save-profile-name { width: auto; min-height: 44px; padding-inline: 15px; font-size: 1rem; }
+.reset-profile { min-height: 38px; border: 0; border-radius: 15px; background: #ffe4d4; color: #8c360d; font-size: .9rem; font-weight: 900; }
 .toggle-row { min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 7px; font-weight: 800; }
 .toggle-row input { width: 21px; height: 21px; accent-color: var(--green); }
 

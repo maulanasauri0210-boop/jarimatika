@@ -43,6 +43,29 @@
 - `git diff --check` lulus.
 - Tidak ada file gambar/audio, CDN, atau dependensi baru.
 
+## Status Upgrade Langkah 7 — Ringkasan orang tua per anak + reset progres
+
+### Ditambahkan
+
+- Layar **Untuk orang tua** sekarang menampilkan kartu ringkasan untuk setiap profil, berisi nama, rekor bintang, soal selesai, benar percobaan pertama, materi perlu diulang, serta jumlah dan nama lencana.
+- Setiap profil memiliki input nama dan tombol **Simpan**. Nama tersimpan di `jarimatika-profiles` dan langsung tampil di beranda.
+- Setiap profil memiliki tombol **Reset progres** dengan `confirm()`. Reset hanya menghapus bintang, level, lencana, tanggal main, level selesai, dan sesi terakhir milik profil tersebut.
+- Catatan privasi tetap ditampilkan dan elemen `#parent-summary` tetap digunakan.
+
+### Cara mengetes
+
+1. Dari beranda, klik **Untuk orang tua**. Pastikan kartu **Kakak** dan **Adik** menampilkan ringkasan masing-masing.
+2. Ubah nama pada salah satu input, klik **Simpan**, lalu kembali ke beranda. Pastikan nama baru tampil dan profil lain tetap sama.
+3. Pada satu profil, selesaikan beberapa soal atau game agar bintang, sesi, dan lencana terisi. Buka lagi **Untuk orang tua** untuk melihat nilainya.
+4. Klik **Reset progres** pada profil tersebut dan pilih **OK**. Pastikan hanya profil itu yang kembali ke nol dan lencananya menjadi **Belum ada**. Ganti ke profil lain untuk memastikan progresnya tetap ada.
+5. Pilih **Batal** pada konfirmasi reset. Pastikan progres tidak berubah.
+
+### Validasi
+
+- `node --check app.js` lulus.
+- `git diff --check` lulus.
+- Tidak ada file gambar/audio, CDN, atau dependensi baru.
+
 ## Status Upgrade Langkah 4 — Profil per anak
 
 ### Ditambahkan

@@ -33,6 +33,11 @@ function getProfileKey(key) {
   return `jarimatika-${getActiveProfile().id}-${suffix}`;
 }
 
+function getProfileStorageKey(profileId, key) {
+  const suffix = String(key).replace(/^jarimatika-/, '');
+  return `jarimatika-${profileId}-${suffix}`;
+}
+
 function migrateProfiles() {
   let migrated = false;
   try { migrated = localStorage.getItem('jarimatika-migrated-profiles') === 'true'; } catch {}
@@ -1077,13 +1082,34 @@ function renderGameResult() {
 }
 
 function renderParent() {
-  const profile = getActiveProfile();
-  const stars = Number(localStorage.getItem(getProfileKey('jarimatika-stars'))) || 0;
-  let session = {};
-  try { session = JSON.parse(localStorage.getItem(getProfileKey('jarimatika-last-session'))) || {}; } catch {}
-  $('#parent-summary').innerHTML = `<strong>${stars} ⭐</strong><p>Profil ${profile.name}</p><p>Rekor bintang di perangkat ini</p><p>Soal selesai: ${session.completed || 0}</p><p>Benar percobaan pertama: ${session.firstTry || 0}</p><p>Materi perlu diulang: ${session.needsReview || 0}</p><p>Level terbuka: ${state.unlocked + 1} dari 4</p>`;
-  $('#profile-names').innerHTML = readProfiles().map(item => `<label>${item.id === profile.id ? 'Nama profil aktif' : 'Nama profil'}<input type="text" maxlength="24" value="${item.name.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" data-profile-name="${item.id}"></label>`).join('');
-  all('[data-profile-name]', $('#profile-names')).forEach(input => input.addEventListener('change', () => renameProfile(input.dataset.profileName, input.value)));
+  const profiles = readProfiles();
+  const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
+  const readJsonForProfile = (profileId, key, fallback) => {
+    try { return JSON.parse(localStorage.getItem(getProfileStorageKey(profileId, key))) || fallback; } catch { return fallback; }
+  };
+  const summary = profiles.map(profile => {
+    const stars = Number(localStorage.getItem(getProfileStorageKey(profile.id, 'jarimatika-stars'))) || 0;
+    const session = readJsonForProfile(profile.id, 'jarimatika-last-session', {});
+    const earnedIds = readJsonForProfile(profile.id, 'jarimatika-badges', []);
+    const earnedNames = badgeDefinitions.filter(badge => earnedIds.includes(badge.id)).map(badge => badge.name);
+    const badgeText = earnedNames.length ? earnedNames.map(escapeHtml).join(', ') : 'Belum ada';
+    return `<article class="parent-profile-card" data-profile-card="${escapeHtml(profile.id)}">
+      <h2>${escapeHtml(profile.name)}</h2>
+      <div class="parent-profile-stats">
+        <p><strong>${stars} ⭐</strong><span>Rekor bintang</span></p>
+        <p><strong>${Number(session.completed) || 0}</strong><span>Soal selesai</span></p>
+        <p><strong>${Number(session.firstTry) || 0}</strong><span>Benar percobaan pertama</span></p>
+        <p><strong>${Number(session.needsReview) || 0}</strong><span>Materi perlu diulang</span></p>
+      </div>
+      <p class="parent-badges"><strong>Lencana (${earnedNames.length})</strong><span>${badgeText}</span></p>
+    </article>`;
+  }).join('');
+  $('#parent-summary').innerHTML = summary;
+  $('#profile-names').innerHTML = profiles.map(profile => `<div class="profile-name-row">
+    <label for="profile-name-${escapeHtml(profile.id)}">Nama ${escapeHtml(profile.name)}</label>
+    <div class="profile-name-controls"><input id="profile-name-${escapeHtml(profile.id)}" type="text" maxlength="24" value="${escapeHtml(profile.name)}" data-profile-name="${escapeHtml(profile.id)}"><button class="secondary save-profile-name" type="button" data-save-profile="${escapeHtml(profile.id)}">Simpan</button></div>
+    <button class="reset-profile" type="button" data-reset-profile="${escapeHtml(profile.id)}">Reset progres ${escapeHtml(profile.name)}</button>
+  </div>`).join('');
 }
 
 function renderProfiles() {
@@ -1106,6 +1132,21 @@ function renameProfile(id, name) {
   if (!trimmed) return renderParent();
   const profiles = readProfiles().map(profile => profile.id === id ? { ...profile, name: trimmed } : profile);
   localStorage.setItem('jarimatika-profiles', JSON.stringify(profiles));
+  renderProfiles();
+  renderParent();
+}
+
+function resetProfileProgress(id) {
+  const profile = readProfiles().find(item => item.id === id);
+  if (!profile || !window.confirm(`Reset progres ${profile.name}?`)) return;
+  ['stars', 'level', 'unlocked', 'badges', 'play-dates', 'completed-levels', 'last-session'].forEach(suffix => {
+    try { localStorage.removeItem(getProfileStorageKey(id, suffix)); } catch {}
+  });
+  if (id === getActiveProfile().id) {
+    state.unlocked = 0;
+    state.level = 0;
+    state.game = null;
+  }
   renderProfiles();
   renderParent();
 }
@@ -1147,6 +1188,15 @@ document.addEventListener('click', event => {
   const { screen, level, quiz } = button.dataset;
   if (button.dataset.profileId) {
     switchProfile(button.dataset.profileId);
+    return;
+  }
+  if (button.dataset.saveProfile) {
+    const input = all('[data-profile-name]').find(item => item.dataset.profileName === button.dataset.saveProfile);
+    if (input) renameProfile(button.dataset.saveProfile, input.value);
+    return;
+  }
+  if (button.dataset.resetProfile) {
+    resetProfileProgress(button.dataset.resetProfile);
     return;
   }
   if (screen) go(screen);

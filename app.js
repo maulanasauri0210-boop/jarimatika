@@ -125,13 +125,24 @@ function speak(text) {
   if (!userInteracted || muted || !('speechSynthesis' in window)) return;
   try {
     const voices = window.speechSynthesis.getVoices();
+    // Di Android, daftar suara sering masih kosong saat pertama dipanggil —
+    // coba lagi begitu daftar suara siap.
+    if (!voices.length) {
+      const retry = () => {
+        window.speechSynthesis.removeEventListener('voiceschanged', retry);
+        if (!muted && userInteracted) speak(text);
+      };
+      window.speechSynthesis.addEventListener('voiceschanged', retry);
+      return;
+    }
     const voice = voices.find(item => item.lang?.toLowerCase() === 'id-id') || voices.find(item => item.lang?.toLowerCase().startsWith('id-'));
-    if (!voice) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'id-ID';
     utterance.rate = 0.9;
-    utterance.voice = voice;
+    // Kalau HP tidak punya suara Bahasa Indonesia, pakai suara default HP —
+    // tetap bersuara, jangan diam.
+    if (voice) utterance.voice = voice;
     window.speechSynthesis.speak(utterance);
   } catch {}
 }

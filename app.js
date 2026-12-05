@@ -470,17 +470,30 @@ function fingerHint(mask, side, targetValue) {
   const thumbAmount = side === 'kiri' ? 50 : 5;
   if (value === targetValue) return 'Sudah tepat. Tekan Periksa.';
   const names = ['ibu jari', 'telunjuk', 'jari tengah', 'jari manis', 'kelingking'];
+  // Canonical jarimatika shape for the target: thumb = 5 (kanan) / 50 (kiri),
+  // other fingers = 1 (kanan) / 10 (kiri) each. Compare the child's hand
+  // against it instead of only counting up — a wrong finger that is already
+  // open must be closed first, never walked around (e.g. target 5 with the
+  // telunjuk open: close it, open the thumb — 2 moves, not 9).
+  const targetMask = side === 'kiri' ? digitMask(targetValue / 10) : digitMask(targetValue);
   if (value === 0) {
-    const startingIndex = side === 'kiri' && targetValue < thumbAmount ? 1 : 0;
-    return `Mulai dari ${names[startingIndex]} ${side}, nilainya ${startingIndex === 0 ? thumbAmount : unit}.`;
+    const firstTarget = [0, 1, 2, 3, 4].find(index => targetMask & (1 << index));
+    return `Mulai dari ${names[firstTarget]} ${side}, nilainya ${firstTarget === 0 ? thumbAmount : unit}.`;
   }
-  const delta = targetValue - value;
-  const candidates = names.map((name, index) => ({ name, index, open: Boolean(mask & (1 << index)), amount: index === 0 ? thumbAmount : unit })).filter(item => delta > 0 ? !item.open : item.open);
-  const chosen = candidates.sort((a, b) => a.index - b.index).find(item => Math.abs(delta) >= item.amount) || candidates[0];
-  if (!chosen) return delta > 0 ? `Buka jari untuk menambah ${Math.abs(delta)}.` : `Tutup jari untuk mengurangi ${Math.abs(delta)}.`;
-  return delta > 0
-    ? `Sudah ${value}. Buka ${chosen.name} ${side} untuk menambah ${chosen.amount}.`
-    : `Sudah ${value}. Tutup ${chosen.name} ${side} untuk mengurangi ${chosen.amount}.`;
+  const wrongOpen = [0, 1, 2, 3, 4].filter(index => (mask & (1 << index)) && !(targetMask & (1 << index)));
+  const missing = [0, 1, 2, 3, 4].filter(index => (targetMask & (1 << index)) && !(mask & (1 << index)));
+  if (wrongOpen.length > 0) {
+    const close = wrongOpen[0];
+    const open = missing[0];
+    return open !== undefined
+      ? `Sudah ${value}. Tutup ${names[close]} ${side} dulu, lalu buka ${names[open]} ${side}.`
+      : `Sudah ${value}. Tutup ${names[close]} ${side} untuk mengurangi ${close === 0 ? thumbAmount : unit}.`;
+  }
+  if (missing.length > 0) {
+    const open = missing[0];
+    return `Sudah ${value}. Buka ${names[open]} ${side} untuk menambah ${open === 0 ? thumbAmount : unit}.`;
+  }
+  return 'Sudah tepat. Tekan Periksa.';
 }
 
 function bentukHint(challenge) {

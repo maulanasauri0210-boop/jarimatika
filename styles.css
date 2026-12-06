@@ -29,6 +29,7 @@ svg { display: block; }
 .svg-library { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 .app-shell {
+  position: relative;
   width: min(100%, 480px);
   min-height: 100svh;
   margin: auto;
@@ -80,6 +81,7 @@ svg { display: block; }
 .mute-button .mute-icon-off { display: none; }
 .mute-button.is-muted .mute-icon-on { display: none; }
 .mute-button.is-muted .mute-icon-off { display: block; }
+.mute-button.is-muted { background: #ffe4d4; color: #8c360d; box-shadow: inset 0 0 0 2px #e74700; }
 .header-title.compact { font-size: clamp(1rem, 5.4vw, 1.5rem); }
 .back-button {
   position: absolute;
@@ -151,8 +153,26 @@ svg { display: block; }
   font-weight: 1000;
   line-height: 1.1;
 }
-.hero-art { width: 100%; flex: 1; min-height: 235px; max-height: 370px; display: grid; place-items: end center; }
-.hero-art > svg { width: 100%; max-height: 100%; }
+/* A4: pemberitahuan suara — posisi fixed supaya tidak menggeser layout. */
+.sound-status {
+  position: fixed;
+  z-index: 9;
+  top: max(66px, calc(env(safe-area-inset-top) + 66px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 30px), 430px);
+  margin: 0;
+  padding: 9px 14px;
+  border-radius: 16px;
+  background: #ffe4d4;
+  color: #8c360d;
+  box-shadow: 0 4px 14px #39240833;
+  font-size: .92rem;
+  font-weight: 900;
+  text-align: center;
+}
+.hero-art { width: 100%; flex: 1; min-height: 0; max-height: 370px; display: grid; place-items: end center; }
+.hero-art > svg { width: min(100%, 250px); height: 100%; }
 .hero-art .hand-svg { width: 260px; height: 270px; }
 .profile-picker { width: 100%; display: grid; gap: 6px; justify-items: center; }
 .profile-active { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--green); font-size: 1.05rem; font-weight: 1000; }
@@ -194,7 +214,8 @@ svg { display: block; }
 .primary:hover, .secondary:hover { filter: brightness(.94); }
 .primary:active, .secondary:active { transform: translateY(1px); }
 .secondary { background: #d8ecb8; color: var(--green); min-height: 48px; font-size: 1.18rem; }
-.footer-leaves { width: 100%; height: max(39px, env(safe-area-inset-bottom)); margin-top: auto; }
+/* C6: daun footer hiasan saja — keluar dari flow supaya beranda tidak scroll. */
+.footer-leaves { position: absolute; bottom: 0; left: 0; width: 100%; height: max(39px, env(safe-area-inset-bottom)); }
 
 .tutorial-screen { gap: 11px; }
 .tutorial-screen > .primary, .tutorial-actions { margin-top: auto; }
@@ -217,7 +238,8 @@ svg { display: block; }
 .finger-hit:focus-visible { outline: none; fill: #fff7b96f; stroke: #0a6385; stroke-width: 3; }
 .finger-hit.finger-changed { fill: #ffd35a99; stroke: #ed5100; stroke-width: 5; animation: finger-pulse .52s ease-out; }
 @keyframes finger-pulse { 0% { opacity: .35; } 35% { opacity: 1; } 100% { opacity: .15; } }
-.hand-count { text-align: center; font-weight: 900; line-height: 1.15; font-size: .95rem; min-height: 1em; }
+/* C1: beri jarak di bawah tangan supaya label angka tidak ketutup manset. */
+.hand-count { margin-top: 4px; text-align: center; font-weight: 900; line-height: 1.15; font-size: .95rem; min-height: 1em; }
 .instruction {
   display: grid;
   place-items: center;
@@ -303,6 +325,11 @@ svg { display: block; }
   text-align: center;
 }
 .mascot-reaction:empty { visibility: hidden; }
+/* B5: wajah maskot di samping teks reaksi — ekspresi berubah saat benar/salah. */
+.mascot-row { display: flex; align-items: center; gap: 8px; }
+.mascot-row .mascot-reaction { flex: 1; }
+.mascot-face { flex: none; display: grid; place-items: center; }
+.mascot-face svg { width: 38px; height: 38px; }
 .mascot-reaction.try { color: #8c360d; background: #fff0d2; }
 .mascot-reaction.good { color: #075a29; background: #d9efb7; }
 .trophy-art { min-height: 130px; max-height: 180px; }
@@ -311,7 +338,17 @@ svg { display: block; }
 .finish .primary { min-height: 48px; font-size: clamp(1.4rem, 7.3vw, 1.92rem); }
 .finish .formula .tile { min-height: 65px; }
 
-.activity { gap: 12px; text-align: center; }
+/* B2: pemilih rentang Berhitung + B8: daftar soal yang perlu diulang. */
+.berhitung-screen .level-picker { display: flex; justify-content: center; gap: 7px; flex-wrap: wrap; }
+.level-chip { min-height: 40px; padding: 6px 14px; border: 2px solid #a8cc86; border-radius: 20px; background: #edf6d9; color: var(--green); font-size: .95rem; font-weight: 900; }
+.level-chip.active { border-color: #ff8a00; background: #ffe4a5; }
+.wrong-list { margin: 4px 0 0; padding-left: 22px; text-align: left; font-weight: 900; }
+.wrong-list li { margin-bottom: 2px; }
+/* B4: blok target harian + streak di beranda. */
+.daily-block { display: grid; gap: 2px; width: 100%; text-align: center; font-weight: 900; }
+.daily-block p { margin: 0; font-size: .98rem; }
+.daily-block .daily-streak { color: #c74600; font-size: 1.05rem; }
+.daily-block .daily-goal-done { color: #075a29; }
 .activity h1 { font-size: clamp(2rem, 9vw, 2.7rem); line-height: 1.06; font-weight: 1000; }
 .activity > p { font-size: 1.05rem; font-weight: 800; }
 .stage-label { align-self: center; padding: 3px 17px; border-radius: 20px; background: #e1efc5; }
@@ -360,6 +397,18 @@ svg { display: block; }
 .parent-profile-stats strong { color: #a94b00; font-size: 1.35rem; line-height: 1; }
 .parent-profile-stats span, .parent-badges span { font-size: .8rem; font-weight: 800; line-height: 1.15; }
 .parent-badges { display: grid; gap: 3px; margin: 0; }
+/* B3: streak + hasil per mode + tanggal main di kartu orang tua. */
+.parent-streak { margin: 0; color: #c74600; font-weight: 1000; }
+.parent-dates { margin: 0; font-size: .85rem; }
+.parent-modes { display: grid; gap: 3px; margin: 0; }
+.parent-modes p { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding: 5px 9px; border-radius: 12px; background: #f8f2d9; font-size: .88rem; }
+.parent-modes strong { color: var(--green); }
+/* Backup: simpan/pulihkan cadangan di layar orang tua. */
+.backup-section { display: grid; gap: 8px; width: 100%; padding: 12px; border: 2px solid #d0c8ae; border-radius: 20px; background: #fff8e5; text-align: left; }
+.backup-section h2 { color: var(--green); font-size: 1.2rem; font-weight: 1000; }
+.backup-section p { font-size: .92rem; font-weight: 800; }
+.backup-status { min-height: 1.2em; margin: 0; color: #075a29; font-weight: 900; }
+.backup-status:empty { display: none; }
 .parent-badges strong { color: var(--green); }
 .profile-names { display: grid; gap: 10px; width: 100%; }
 .profile-name-row { display: grid; gap: 6px; padding: 12px; border: 2px solid #d0c8ae; border-radius: 20px; background: #fff8e5; }
@@ -473,17 +522,17 @@ svg { display: block; }
 .calculation-sign { color: #cf4800; font-size: 2rem; font-weight: 1000; }
 .calculation-hands { display: grid; place-items: center; min-height: 145px; }
 .calculation-hands.two-hands { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; }
-.calculation-hands .hand-svg { width: 100%; height: 160px; }
-.calculation-hands.two-hands .hand-svg { height: 125px; }
+.calculation-hands .hand-svg { width: 100%; height: 150px; }
+.calculation-hands.two-hands .hand-svg { height: 115px; }
 .calculation-hands .hand-count { font-size: .82rem; }
 .calculation-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 11px; border-radius: 28px; background: #dcf0bd; }
-.calculation-options .answer-button { min-height: 70px; font-size: clamp(1.8rem, 10vw, 3rem); }
+.calculation-options .answer-button { min-height: 64px; font-size: clamp(1.8rem, 10vw, 3rem); }
 
 @media (max-width: 390px) {
   .bentuk-hands.two-hands .hand-svg { height: 190px; }
   .tebak-hands.two-hands .hand-svg { height: 180px; }
-  .calculation-hands .hand-svg { height: 145px; }
-  .calculation-hands.two-hands .hand-svg { height: 112px; }
+  .calculation-hands .hand-svg { height: 135px; }
+  .calculation-hands.two-hands .hand-svg { height: 102px; }
 }
 
 @media (max-width: 350px) {

@@ -7,6 +7,7 @@
   <meta name="description" content="Kenali angka dengan jari dan berlatih perkalian 6 sampai 10.">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="stylesheet" href="styles.css">
   <script defer src="app.js"></script>
   <title>Jarimatika — Belajar dengan Jari</title>
@@ -83,6 +84,7 @@
       <div class="progress-dots" id="progress-dots" role="group" hidden></div>
       <svg class="header-wave" viewBox="0 0 390 26" preserveAspectRatio="none" aria-hidden="true"><use href="#wave"/></svg>
     </header>
+    <p class="sound-status" id="sound-status" role="status" hidden></p>
 
     <section id="home" class="screen home-screen" aria-labelledby="home-title">
       <div class="cloud-badge hero-badge"><svg aria-hidden="true"><use href="#cloud"/></svg><h1 id="home-title">Jarimatika</h1></div>
@@ -92,6 +94,7 @@
         <div class="profile-active" id="active-profile-summary"></div>
         <div class="profile-buttons" id="profile-buttons"></div>
       </section>
+      <div class="daily-block" id="daily-block" aria-live="polite"></div>
       <button class="primary" data-screen="tutorial">Mulai belajar <svg aria-hidden="true"><use href="#play"/></svg></button>
     </section>
 
@@ -103,7 +106,7 @@
 
     <section id="levels" class="screen activity" aria-labelledby="levels-title" hidden>
       <h1 id="levels-title">Pilih levelmu</h1>
-      <p>Mulai dari Level 1. Jawab soal latihan dengan benar untuk membuka level berikutnya.</p>
+      <p>Mulai dari Level Pemula. Jawab soal latihan dengan benar untuk membuka level berikutnya.</p>
       <div id="level-list" class="level-list"></div>
     </section>
 
@@ -112,6 +115,7 @@
       <p>Tekan jari, lalu pilih jawabannya.</p>
       <p id="practice-level" class="stage-label"></p>
       <article id="practice-question" class="question-card"></article>
+      <button class="secondary" id="show-example" type="button" hidden>Lihat contoh lagi</button>
       <button class="secondary" data-screen="levels">Ganti level</button>
     </section>
 
@@ -139,6 +143,11 @@
 
     <section id="berhitung" class="screen activity berhitung-screen" aria-labelledby="berhitung-title" hidden>
       <h1 id="berhitung-title">Berhitung</h1>
+      <div class="level-picker" id="berhitung-levels" role="group" aria-label="Pilih rentang berhitung">
+        <button class="level-chip" type="button" data-berhitung-level="0">Sampai 10</button>
+        <button class="level-chip" type="button" data-berhitung-level="1">Sampai 20</button>
+        <button class="level-chip" type="button" data-berhitung-level="2">Sampai 50</button>
+      </div>
       <div id="berhitung-content"></div>
     </section>
 
@@ -152,8 +161,18 @@
     <section id="parent" class="screen activity" aria-labelledby="parent-title" hidden>
       <h1 id="parent-title">Perjalanan belajar</h1>
       <p>Skor tersimpan di perangkat ini saja. Tidak ada akun dan tidak ada data yang dikirim.</p>
-      <div class="parent-summary" id="parent-summary"></div>
       <div class="profile-names" id="profile-names"></div>
+      <div class="backup-section" id="backup-section">
+        <h2>Cadangan data</h2>
+        <p>Simpan cadangan supaya progres tidak hilang kalau ganti HP atau hapus data browser.</p>
+        <div class="tutorial-actions">
+          <button class="secondary" id="export-backup" type="button">💾 Simpan cadangan</button>
+          <button class="secondary" id="import-backup" type="button">↩️ Pulihkan cadangan</button>
+        </div>
+        <input type="file" id="import-backup-file" accept=".json,application/json" hidden>
+        <p class="backup-status" id="backup-status" role="status"></p>
+      </div>
+      <div class="parent-summary" id="parent-summary"></div>
       <button class="primary" data-screen="home">Ke beranda</button>
     </section>
 
